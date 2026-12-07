@@ -31,6 +31,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   // In-app toast notification for locked modes
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastIsLock, setToastIsLock] = useState<boolean>(true);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearToastTimer = () => {
@@ -47,8 +48,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }, 3200);
   };
 
+  const showInfoToast = (message: string) => {
+    setToastIsLock(false);
+    setToastMessage(message);
+    scheduleToastDismiss();
+  };
+
   const showLockedToast = (modeName: string) => {
     soundEngine.playNoMoveSound();
+    setToastIsLock(true);
     setToastMessage(`🔒 ${modeName} is locked! Only PASS N PLAY is enabled for this edition.`);
     scheduleToastDismiss();
   };
@@ -92,9 +100,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       >
         {/* 1. Authentic Page 2 Reference Graphic (Locked 1:1 to aspect-ratio container) */}
         <img
-          src="/page2_reference.jpg"
-          alt="Ludo King Page 2 Main Lobby"
+          src="/page2_lobby_clean.jpg"
+          alt="Ludo Main Lobby"
           className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+        />
+
+        {/* 1b. Ludo sticker (replaces the old baked-in "Ludo King" logo; 1100:736 cut-out, centred above the mode cards) */}
+        <img
+          src="/ludo_sticker_cutout.png"
+          alt="Ludo"
+          draggable={false}
+          className="absolute z-10 pointer-events-none select-none drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
+          style={{
+            left: '14%',
+            top: '18.4%',
+            width: '72%',
+            aspectRatio: '1100 / 736',
+          }}
         />
 
         {/* 2. Top Quick Toolbar (Discreet floating overlays for sound & intro preview) */}
@@ -344,90 +366,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }}
         />
 
-        {/* 8. Bottom Navigation Dock Hotspots (Locked Tabs with Toasts) */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Events & Tournaments')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Events & Tournaments');
-            }
+        {/* 8. Bottom Navigation Dock: HOME (baked into the image) + new CHAT tab */}
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playButtonClick();
+            showInfoToast('💬 Chat is coming soon!');
           }}
-          title="Event (Locked)"
-          aria-label="Event tab (Locked)"
-          className="absolute z-20 cursor-pointer hover:bg-white/5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          title="Chat"
+          aria-label="Chat"
+          className="absolute z-20 cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 hover:bg-white/5"
           style={{
-            left: '25.0%',
-            top: '92.5%',
-            width: '16.0%',
-            height: '7.5%',
+            left: '24.5%',
+            top: '92.7%',
+            width: '18%',
+            height: '7.3%',
           }}
-        />
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Adda Voice Chat')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Adda Voice Chat');
-            }
-          }}
-          title="Adda (Locked)"
-          aria-label="Adda Voice Chat tab (Locked)"
-          className="absolute z-20 cursor-pointer hover:bg-white/5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '42.0%',
-            top: '92.5%',
-            width: '16.0%',
-            height: '7.5%',
-          }}
-        />
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Dice & Pawn Inventory')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Dice & Pawn Inventory');
-            }
-          }}
-          title="Inventory (Locked)"
-          aria-label="Inventory tab (Locked)"
-          className="absolute z-20 cursor-pointer hover:bg-white/5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '59.0%',
-            top: '92.5%',
-            width: '16.0%',
-            height: '7.5%',
-          }}
-        />
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Social Friends List')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Social Friends List');
-            }
-          }}
-          title="Social (Locked)"
-          aria-label="Social Friends List tab (Locked)"
-          className="absolute z-20 cursor-pointer hover:bg-white/5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '76.0%',
-            top: '92.5%',
-            width: '16.0%',
-            height: '7.5%',
-          }}
-        />
+        >
+          <svg viewBox="0 0 40 34" className="w-9 h-8 drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]" aria-hidden="true">
+            <path d="M6 3h22a5 5 0 0 1 5 5v11a5 5 0 0 1-5 5H17l-7 6v-6H6a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="var(--ui-arcade-g1)" stroke="var(--ui-arcade-g4)" strokeWidth="1.6" strokeLinejoin="round" />
+            <circle cx="11" cy="13.5" r="2.3" fill="var(--ui-arcade-g3)" />
+            <circle cx="17" cy="13.5" r="2.3" fill="var(--ui-arcade-g3)" />
+            <circle cx="23" cy="13.5" r="2.3" fill="var(--ui-arcade-g3)" />
+          </svg>
+          <span
+            className="text-[12px] leading-none font-extrabold tracking-wide text-white uppercase"
+            style={{ textShadow: '0 1px 2px rgba(0,0,0,0.7)' }}
+          >
+            Chat
+          </span>
+        </button>
 
         {/* 9. Floating Toast Notification Banner (WCAG 1.4.13: Hoverable, Dismissible, Persistent) */}
         {toastMessage && (
@@ -439,7 +407,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             aria-live="polite"
           >
             <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-950/95 border-2 border-amber-400/80 text-amber-200 text-xs sm:text-sm font-bold shadow-2xl backdrop-blur-md">
-              <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+              {toastIsLock && <Lock className="w-4 h-4 text-amber-400 shrink-0" />}
               <span className="flex-1 drop-shadow">{toastMessage}</span>
               <button
                 type="button"

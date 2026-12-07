@@ -25,6 +25,7 @@ export function saveCurrentGame(gameData: {
   freezeStarIndices?: number[];
   jumpIconIndex?: number | null;
   jumpIconIndices?: number[];
+  dualJumpIndices?: number[];
   freezeStarRespawnTimes?: number[];
   jumpIconRespawnTime?: number | null;
   jumpIconRespawnTimes?: number[];
@@ -51,6 +52,7 @@ export function saveCurrentGame(gameData: {
     freezeStarIndices: gameData.freezeStarIndices,
     jumpIconIndex: gameData.jumpIconIndex,
     jumpIconIndices: gameData.jumpIconIndices,
+    dualJumpIndices: gameData.dualJumpIndices,
     freezeStarRespawnTimes: gameData.freezeStarRespawnTimes,
     jumpIconRespawnTime: gameData.jumpIconRespawnTime,
     jumpIconRespawnTimes: gameData.jumpIconRespawnTimes,

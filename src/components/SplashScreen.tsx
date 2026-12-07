@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, VolumeX, Sparkles, Play, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { Volume2, VolumeX, Sparkles, Play, ShieldCheck, Zap } from 'lucide-react';
 import { soundEngine } from '../utils/soundEngine';
 
 interface SplashScreenProps {
@@ -36,7 +36,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         if (next < 30) {
           setStatusText('Connecting to Ludo...');
         } else if (next < 60) {
-          setStatusText('Loading Pass & Play arena...');
+          setStatusText('Loading game arena...');
         } else if (next < 85) {
           setStatusText('Synthesizing procedural audio...');
         } else {
@@ -73,10 +73,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     >
       {/* 1. Authentic Reference Image Wallpaper (Full Screen Cover) */}
       <img
-        src="/splash_screen.jpg"
-        alt="Ludo King Page 1 Splash Screen"
+        src="/splash_screen_clean.jpg"
+        alt="Ludo Splash Screen"
         className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
       />
+
+      {/* 1b. Ludo sticker (replaces the old baked-in "Ludo King" logo), centred on the screen */}
+      <div className="absolute inset-x-0 top-[47%] -translate-y-1/2 z-10 flex justify-center pointer-events-none">
+        <img
+          src="/ludo_sticker_cutout.png"
+          alt="Ludo"
+          draggable={false}
+          className="w-[86%] max-w-md h-auto select-none drop-shadow-[0_8px_14px_rgba(0,0,0,0.55)] animate-in fade-in zoom-in-95 duration-500"
+          style={{ aspectRatio: '1100 / 736' }}
+        />
+      </div>
 
       {/* 2. Atmospheric Ambient Light Overlays & Sparkles */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -102,16 +113,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-amber-400/10 blur-3xl pointer-events-none animate-pulse" />
       </div>
 
-      {/* 3. Top Header Bar (App branding badge, Sound toggle & Skip) */}
-      <header className="relative z-20 w-full flex items-center justify-between p-3 sm:p-4">
-        {/* Pass & Play Pill */}
-        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/80 border border-amber-400/40 shadow-lg backdrop-blur-md">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 drop-shadow">
-            Pass & Play Edition
-          </span>
-        </div>
-
+      {/* 3. Top Header Bar (Sound toggle) */}
+      <header className="relative z-20 w-full flex items-center justify-end p-3 sm:p-4">
         {/* Controls */}
         <div className="flex items-center gap-2">
           {/* Sound Toggle */}
@@ -128,18 +131,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
           </button>
 
-          {/* Quick Enter Button */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleStartGame();
-            }}
-            className="px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition shadow-lg flex items-center gap-1 active:scale-95"
-          >
-            <span>Skip</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
         </div>
       </header>
 
@@ -178,22 +169,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         </div>
 
         {/* Big Glowing Start / Tap Button */}
-        <div className="w-full max-w-sm mt-1">
+        <div className="w-full max-w-sm mt-0.5 flex justify-center">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               handleStartGame();
             }}
-            className="w-full py-3.5 px-6 rounded-2xl font-black text-sm sm:text-base tracking-wider uppercase text-slate-950 flex items-center justify-center gap-2.5 transition-all shadow-2xl active:scale-95 cursor-pointer golden-pulse-glow"
+            className="w-auto min-w-[168px] py-2 px-5 rounded-xl font-black text-xs tracking-wider uppercase text-slate-950 flex items-center justify-center gap-2 transition-all shadow-xl active:scale-95 cursor-pointer golden-pulse-glow"
             style={{
               background: 'linear-gradient(180deg, var(--ui-arcade-g1) 0%, var(--ui-arcade-g2) 40%, var(--ui-arcade-g3) 80%, var(--ui-arcade-g4) 100%)',
               border: '2px solid var(--ui-arcade-g1)',
             }}
           >
-            <Play className="w-5 h-5 fill-slate-950" />
+            <Play className="w-3.5 h-3.5 fill-slate-950" />
             <span>{isReady ? 'TAP TO PLAY' : 'TAP SCREEN TO START'}</span>
-            <Sparkles className="w-4 h-4 text-slate-950" />
+            <Sparkles className="w-3.5 h-3.5 text-slate-950" />
           </button>
         </div>
 
@@ -201,7 +192,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div className="flex flex-col items-center text-center gap-0.5 text-[10px] text-slate-400 drop-shadow">
           <p className="font-bold flex items-center gap-1.5 text-slate-300">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Ludo™ • Official Pass & Play Edition</span>
+            <span>Ludo™</span>
             <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-mono">v1.2.9</span>
           </p>
           <p className="text-slate-400 text-[9px]">

@@ -28,6 +28,22 @@ export interface MoveOutcome {
   } | null;
 }
 
+/** Dice rolls that open a token from the yard under the given rules. */
+export function getUnlockRolls(rules: Pick<GameRules, 'openOnSixOnly' | 'pawnUnlock'>): number[] {
+  switch (rules.pawnUnlock) {
+    case 'SIX':
+      return [6];
+    case 'ONE_OR_SIX':
+      return [1, 6];
+    case 'FIVE':
+      return [5];
+    case 'ONE':
+      return [1];
+    default:
+      return rules.openOnSixOnly ? [6] : [1, 6];
+  }
+}
+
 // Helper to create pawns with support for One Token Out rule
 export function createPawns(color: PlayerColor, oneTokenOut: boolean = false): Pawn[] {
   return [
@@ -56,11 +72,7 @@ export function canPawnMove(
 
   // Case 1: Pawn is in base yard
   if (pawn.step === -1) {
-    if (rules.openOnSixOnly) {
-      return roll === 6;
-    } else {
-      return roll === 6 || roll === 1;
-    }
+    return getUnlockRolls(rules).includes(roll);
   }
 
   // Case 2: Pawn is on track or in home corridor
@@ -106,7 +118,8 @@ export function calculateMoveOutcome(
   roll: number,
   rules: GameRules,
   freezeStarIndices: number[] = [],
-  jumpIconIndex: number | null | number[] = null
+  jumpIconIndex: number | null | number[] = null,
+  dualJumpIndices?: number[]
 ): MoveOutcome {
   const pawn = activePlayer.pawns[pawnId];
   const fromStep = pawn.step;
@@ -194,8 +207,11 @@ export function calculateMoveOutcome(
 
     if (isJumpLanding) {
       usedJumpIconIndex = landingGlobalIdx;
-      // 2 of the 4 jump icons have the backward power along with forward
-      const isDualDirection = Array.isArray(jumpIconIndex)
+      // Red (dual) jump icons carry the backward power along with forward; Yellow ones are forward only.
+      // Without an explicit dual list (older saves / callers) the first 2 icons are the dual ones.
+      const isDualDirection = Array.isArray(dualJumpIndices)
+        ? dualJumpIndices.includes(landingGlobalIdx)
+        : Array.isArray(jumpIconIndex)
         ? (jumpIconIndex.indexOf(landingGlobalIdx) >= 0 && jumpIconIndex.indexOf(landingGlobalIdx) < 2)
         : false;
 
@@ -333,8 +349,9 @@ export function countActiveRemainingPlayers(players: Player[], mode?: GameMode):
 
 // Check winner for TEAM_UP (2v2) mode
 export function checkTeamUpWinner(players: Player[]): 'TEAM_A' | 'TEAM_B' | null {
-  const teamAPlayers = players.filter(p => p.team === 'TEAM_A');
-  const teamBPlayers = players.filter(p => p.team === 'TEAM_B');
+  // Players who left the match (isActive === false) no longer count towards their team
+  const teamAPlayers = players.filter(p => p.team === 'TEAM_A' && p.isActive !== false);
+  const teamBPlayers = players.filter(p => p.team === 'TEAM_B' && p.isActive !== false);
 
   if (teamAPlayers.length > 0 && teamAPlayers.every(p => p.pawns.every(pawn => pawn.isHome))) {
     return 'TEAM_A';
@@ -345,3 +362,98 @@ export function checkTeamUpWinner(players: Player[]): 'TEAM_A' | 'TEAM_B' | null
   return null;
 }
 
+
+// ============================================================================
+// EXIT PLAYER (mid-match removal of a single player, all Pass & Play modes)
+// ============================================================================
+
+/** Players that can still be removed from the match: seated, and not already finished/ranked. */
+export function getExitablePlayers(players: Player[], mode?: GameMode): Player[] {
+  return players.filter(p => {
+    if (!p.isActive) return false;
+    if (mode === 'TEAM_UP') return p.rank === null;
+    return !isPlayerFinished(p, mode);
+  });
+}
+
+export interface ExitPlayerResult {
+  players: Player[];
+  /** Index of the player whose turn it is after the removal */
+  activePlayerIndex: number;
+  /** True when the removed player was the one holding the turn */
+  removedWasActive: boolean;
+  /** True when the removal ends the match */
+  matchOver: boolean;
+  /** TEAM_UP only: winning team once the match is over (0 = Team A, 1 = Team B) */
+  winningTeam: number | null;
+}
+
+/**
+ * Remove one player from a running match. Their tokens are sent off the board (reset to the yard
+ * of a now-inactive seat, which the board and HUD no longer render) and turn order skips them.
+ * Returns null when the player cannot be removed (unknown, already out or already finished).
+ */
+export function removePlayerFromMatch(
+  players: Player[],
+  playerId: string,
+  activePlayerIndex: number,
+  mode?: GameMode
+): ExitPlayerResult | null {
+  const targetIdx = players.findIndex(p => p.id === playerId);
+  if (targetIdx < 0) return null;
+  if (!getExitablePlayers(players, mode).some(p => p.id === playerId)) return null;
+
+  let updated: Player[] = players.map((p, i) =>
+    i === targetIdx
+      ? {
+          ...p,
+          isActive: false,
+          consecutiveSixes: 0,
+          pawns: p.pawns.map(pw => ({
+            id: pw.id,
+            color: pw.color,
+            step: -1,
+            isHome: false,
+          })),
+        }
+      : p
+  );
+
+  const removedWasActive = targetIdx === activePlayerIndex;
+  let matchOver = false;
+  let winningTeam: number | null = null;
+
+  if (mode === 'TEAM_UP') {
+    const activeA = updated.filter(p => p.isActive && p.team === 'TEAM_A').length;
+    const activeB = updated.filter(p => p.isActive && p.team === 'TEAM_B').length;
+    let winner: 'TEAM_A' | 'TEAM_B' | null = null;
+    if (activeA === 0 && activeB > 0) winner = 'TEAM_B';
+    else if (activeB === 0 && activeA > 0) winner = 'TEAM_A';
+    else winner = checkTeamUpWinner(updated);
+
+    if (winner) {
+      matchOver = true;
+      winningTeam = winner === 'TEAM_A' ? 0 : 1;
+      updated = updated.map(p => (p.isActive ? { ...p, rank: p.team === winner ? 1 : 2 } : p));
+    }
+  } else if (countActiveRemainingPlayers(updated, mode) <= 1) {
+    matchOver = true;
+    const totalActive = updated.filter(p => p.isActive).length;
+    updated = updated.map(p =>
+      p.isActive && p.rank === null ? { ...p, rank: totalActive } : p
+    );
+  }
+
+  const nextIndex =
+    removedWasActive && !matchOver
+      ? getNextPlayerIndex(updated, activePlayerIndex, mode)
+      : activePlayerIndex;
+
+  return {
+    players: updated,
+    activePlayerIndex: nextIndex,
+    removedWasActive,
+    matchOver,
+    winningTeam,
+  };
+}

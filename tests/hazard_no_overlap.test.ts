@@ -46,8 +46,8 @@ for (let n = 0; n < 500; n++) {
 
 // 3. The periodic relocation in the App tick chains freeze -> jump using fresh (local) positions
 const app = readFileSync('src/App.tsx', 'utf8');
-check('tick relocates freeze stars avoiding the working jump positions', /generateRandomHazardIndices\(workFreeze\.length, workJump\)/.test(app));
-check('tick relocates jump icons avoiding the working (already relocated) freeze positions', /generateRandomHazardIndices\(workJump\.length, workFreeze\)/.test(app));
+check('tick relocates freeze stars avoiding the working jump positions', /generateRandomHazardIndices\(workFreeze\.length, \[\.\.\.workJump, \.\.\.occupiedCells\]\)/.test(app));
+check('tick relocates jump icons avoiding the working (already relocated) freeze positions', /generateRandomHazardIndices\(workJump\.length, \[\.\.\.workFreeze, \.\.\.occupiedCells\]\)/.test(app));
 check('tick no longer reads stale refs inside the relocation steps', !/generateRandomHazardIndices\(current\.length, current(Jump|Stars)\)/.test(app));
 check('loading a saved game strips overlapping hazard cells', /dedupedJump = Array\.from\(new Set\(loadedJump\)\)\.filter\(idx => !dedupedFreeze\.includes\(idx\)\)/.test(app));
 

@@ -16,6 +16,7 @@ import { LudoBoard } from './components/LudoBoard';
 import { PlayerHUD } from './components/PlayerHUD';
 import { SetupModal } from './components/SetupModal';
 import { GameOverModal } from './components/GameOverModal';
+import { ExitPlayerModal } from './components/ExitPlayerModal';
 import { HomeScreen } from './components/HomeScreen';
 import { SplashScreen } from './components/SplashScreen';
 import { PassNPlaySetupScreen } from './components/PassNPlaySetupScreen';
@@ -32,7 +33,9 @@ import {
   countActiveRemainingPlayers,
   checkTeamUpWinner,
   createPawns,
-  isPlayerFinished
+  isPlayerFinished,
+  getExitablePlayers,
+  removePlayerFromMatch
 } from './utils/gameRulesEngine';
 import { saveCurrentGame } from './utils/savedGamesEngine';
 import { 
@@ -42,10 +45,14 @@ import {
   generateRandomHazardIndices,
   getRandomHazardRespawnDelay,
   processHazardRespawns,
-  initializeHazardState
+  initializeHazardState,
+  getOccupiedTrackIndices,
+  getHazardLimits,
+  generateInitialHazards
 } from './utils/boardCoordinates';
+import { applyCustomRules, loadCustomRules } from './utils/customSettings';
 import { createPRNG } from './engine/rng';
-import { MoreVertical, LogOut, Unlock } from 'lucide-react';
+import { MoreVertical, LogOut, Unlock, UserMinus } from 'lucide-react';
 import { SavedGame } from './types/ludo';
 
 const appRng = createPRNG(Date.now() ^ 0xa5a5a5a5);
@@ -76,6 +83,7 @@ export interface ActiveMatchState {
   freezeStarIndices?: number[];
   jumpIconIndex?: number | null;
   jumpIconIndices?: number[];
+  dualJumpIndices?: number[];
   freezeStarRespawnTimes?: number[];
   jumpIconRespawnTime?: number | null;
   jumpIconRespawnTimes?: number[];
@@ -126,7 +134,7 @@ export const getControllingPlayer = (
   const isFinished = currentActivePlayer.pawns.every(p => p.isHome || p.step >= 56);
   if (isFinished) {
     const partner = currentPlayers.find(
-      p => p.team === currentActivePlayer.team && p.id !== currentActivePlayer.id
+      p => p.team === currentActivePlayer.team && p.id !== currentActivePlayer.id && p.isActive !== false
     );
     if (partner) return partner;
   }
@@ -316,7 +324,7 @@ export const App: React.FC = () => {
       bonusOnCapture: true,
       bonusOnHomeReach: true,
       safeZoneMode: 'standard',
-      pawnSpeedMs: 210,
+      pawnSpeedMs: 230,
       autoMoveSingleLegal: true,
       freezeStarsEnabled: true,
       jumpIconEnabled: true,
@@ -354,6 +362,8 @@ export const App: React.FC = () => {
   const [jumpIconIndices, setJumpIconIndices] = useState<number[]>(
     initialHazards.jumpIconIndices || (initialHazards.jumpIconIndex !== null && initialHazards.jumpIconIndex !== undefined ? [initialHazards.jumpIconIndex] : [])
   );
+  // Red (forward/backward) jump icons: the subset of jumpIconIndices that carry the backward power
+  const [dualJumpIndices, setDualJumpIndices] = useState<number[]>(initialHazards.dualJumpIndices ?? []);
   const [freezeStarRespawnTimes, setFreezeStarRespawnTimes] = useState<number[]>(initialHazards.freezeStarRespawnTimes);
   const [jumpIconRespawnTimes, setJumpIconRespawnTimes] = useState<number[]>(
     initialHazards.jumpIconRespawnTimes || (initialHazards.jumpIconRespawnTime !== null && initialHazards.jumpIconRespawnTime !== undefined ? [initialHazards.jumpIconRespawnTime] : [])
@@ -364,12 +374,18 @@ export const App: React.FC = () => {
   freezeStarIndicesRef.current = freezeStarIndices;
   const jumpIconIndicesRef = useRef(jumpIconIndices);
   jumpIconIndicesRef.current = jumpIconIndices;
+  const dualJumpIndicesRef = useRef(dualJumpIndices);
+  dualJumpIndicesRef.current = dualJumpIndices;
+  const rulesRef = useRef(rules);
+  rulesRef.current = rules;
   const freezeStarRespawnTimesRef = useRef(freezeStarRespawnTimes);
   freezeStarRespawnTimesRef.current = freezeStarRespawnTimes;
   const jumpIconRespawnTimesRef = useRef(jumpIconRespawnTimes);
   jumpIconRespawnTimesRef.current = jumpIconRespawnTimes;
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  const playersRef = useRef(players);
+  playersRef.current = players;
 
   // Track wall-clock time for periodic relocation cycles (2-3 min random)
   const lastFreezeRelocationRef = useRef<number>(Date.now());
@@ -396,8 +412,12 @@ export const App: React.FC = () => {
       // Working copies: every step below sees the positions produced by the previous step,
       // so a Freeze Star and a Jump Icon can never be placed on the same cell in one tick
       // (the refs only refresh after a re-render and would be stale here).
+      // Powers can never be placed underneath a token standing on the running track.
+      const occupiedCells = getOccupiedTrackIndices(playersRef.current);
+
       let workFreeze = freezeStarIndicesRef.current;
       let workJump = jumpIconIndicesRef.current;
+      let workDual = dualJumpIndicesRef.current;
       let hazardsChanged = false;
 
       if (hasReadyFreeze || isJumpReady) {
@@ -405,16 +425,20 @@ export const App: React.FC = () => {
           {
             freezeStarIndices: workFreeze,
             jumpIconIndices: workJump,
+            dualJumpIndices: workDual,
             jumpIconIndex: workJump[0] ?? null,
             freezeStarRespawnTimes: currentFreezeTimes,
             jumpIconRespawnTimes: currentJumpTimes,
             jumpIconRespawnTime: currentJumpTimes[0] ?? null,
           },
-          now
+          now,
+          occupiedCells,
+          getHazardLimits(rulesRef.current)
         );
 
         workFreeze = result.nextState.freezeStarIndices;
         workJump = result.nextState.jumpIconIndices;
+        workDual = result.nextState.dualJumpIndices ?? workDual;
         hazardsChanged = true;
         setFreezeStarRespawnTimes(result.nextState.freezeStarRespawnTimes);
         setJumpIconRespawnTimes(result.nextState.jumpIconRespawnTimes);
@@ -436,7 +460,7 @@ export const App: React.FC = () => {
       if (now - lastFreezeRelocationRef.current >= freezeCycleMs) {
         lastFreezeRelocationRef.current = now;
         if (workFreeze.length > 0) {
-          workFreeze = generateRandomHazardIndices(workFreeze.length, workJump);
+          workFreeze = generateRandomHazardIndices(workFreeze.length, [...workJump, ...occupiedCells]);
           hazardsChanged = true;
           setNotification('❄️ Freeze Stars have relocated to new track positions!');
         }
@@ -450,7 +474,9 @@ export const App: React.FC = () => {
       if (now - lastJumpRelocationRef.current >= jumpCycleMs) {
         lastJumpRelocationRef.current = now;
         if (workJump.length > 0) {
-          workJump = generateRandomHazardIndices(workJump.length, workFreeze);
+          const redJumpCount = workDual.length;
+          workJump = generateRandomHazardIndices(workJump.length, [...workFreeze, ...occupiedCells]);
+          workDual = workJump.slice(0, redJumpCount); // the relocated icons keep their Red / Yellow split
           hazardsChanged = true;
           setNotification('⚡ Jump Icons have relocated to new track positions!');
         }
@@ -460,8 +486,10 @@ export const App: React.FC = () => {
         // Keep the refs in sync immediately so the next tick never reads stale positions
         freezeStarIndicesRef.current = workFreeze;
         jumpIconIndicesRef.current = workJump;
+        dualJumpIndicesRef.current = workDual;
         setFreezeStarIndices(workFreeze);
         setJumpIconIndices(workJump);
+        setDualJumpIndices(workDual);
       }
     };
 
@@ -474,6 +502,7 @@ export const App: React.FC = () => {
   const [isGameOverOpen, setIsGameOverOpen] = useState<boolean>(false);
   const [isGameMenuOpen, setIsGameMenuOpen] = useState<boolean>(false);
   const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
+  const [isExitPlayerOpen, setIsExitPlayerOpen] = useState<boolean>(false);
   const [winningTeam, setWinningTeam] = useState<number | null>(initialMatch?.winningTeam ?? null);
 
   // Synchronize active match state to localStorage on every change so browser reload never loses match progress
@@ -495,6 +524,7 @@ export const App: React.FC = () => {
           freezeStarIndices,
           jumpIconIndex: jumpIconIndices[0] ?? null,
           jumpIconIndices,
+          dualJumpIndices,
           freezeStarRespawnTimes,
           jumpIconRespawnTime: jumpIconRespawnTimes[0] ?? null,
           jumpIconRespawnTimes,
@@ -517,6 +547,7 @@ export const App: React.FC = () => {
     winningTeam,
     freezeStarIndices,
     jumpIconIndices,
+    dualJumpIndices,
     freezeStarRespawnTimes,
     jumpIconRespawnTimes,
   ]);
@@ -578,7 +609,7 @@ export const App: React.FC = () => {
         let bestScore = -1;
 
         for (const pId of legalPawnIds) {
-          const outcome = calculateMoveOutcome(players, controllingPlayer, pId, diceValue, rules, freezeStarIndices, jumpIconIndices);
+          const outcome = calculateMoveOutcome(players, controllingPlayer, pId, diceValue, rules, freezeStarIndices, jumpIconIndices, dualJumpIndices);
           let score = 0;
           if (outcome.capturedPawn) score += 100;
           if (outcome.reachedHome) score += 80;
@@ -596,7 +627,7 @@ export const App: React.FC = () => {
       }, 650);
       return () => clearTimeout(timer);
     }
-  }, [currentScreen, phase, activePlayer, isRolling, legalPawnIds, diceValue, rules, freezeStarIndices, jumpIconIndices, gameMode, players]);
+  }, [currentScreen, phase, activePlayer, isRolling, legalPawnIds, diceValue, rules, freezeStarIndices, jumpIconIndices, dualJumpIndices, gameMode, players]);
 
   // Execute Step-by-Step Parabolic Hopping Animation
   // `sixesInRowAfterRoll` is the active player's consecutive-six count INCLUDING the roll being played.
@@ -617,7 +648,8 @@ export const App: React.FC = () => {
       roll,
       rules,
       freezeStarIndices,
-      jumpIconIndices
+      jumpIconIndices,
+      dualJumpIndices
     );
 
     const movingPawn = controllingPlayer.pawns.find(p => p.id === pawnId);
@@ -679,6 +711,7 @@ export const App: React.FC = () => {
     if (outcome.usedJumpIconIndex !== null && outcome.usedJumpIconIndex !== undefined) {
       const usedJump = outcome.usedJumpIconIndex;
       setJumpIconIndices(prev => prev.filter(idx => idx !== usedJump));
+      setDualJumpIndices(prev => prev.filter(idx => idx !== usedJump));
       const jumpDelay = getRandomHazardRespawnDelay(rules.jumpIconRespawnMinMs, rules.jumpIconRespawnMaxMs);
       setJumpIconRespawnTimes(prev => [...prev, Date.now() + jumpDelay]);
     }
@@ -883,7 +916,7 @@ export const App: React.FC = () => {
 
       // Landed safely back into its dedicated yard base socket
       soundEngine.playPawnUnlock();
-      await new Promise(res => setTimeout(res, rules.pawnSpeedMs || 210));
+      await new Promise(res => setTimeout(res, rules.pawnSpeedMs || 230));
 
       // Reset captured victim pawn in players state
       updatedPlayers = updatedPlayers.map(p => {
@@ -1132,63 +1165,15 @@ export const App: React.FC = () => {
     animateAndApplyMove(pawnId, diceValue);
   };
 
-  // Start Match from Setup Modal
-  const handleStartGame = (
-    playerCount: 2 | 3 | 4,
-    seatingMode: 'opposite' | 'adjacent',
-    playerNames: Record<PlayerColor, string>,
-    newRules: GameRules,
-    playerAvatars?: Record<PlayerColor, string>
-  ) => {
-    const effectiveRules: GameRules = {
-      ...newRules,
-      mustCaptureToEnterHome: gameMode === 'QUICK_MODE' ? true : newRules.mustCaptureToEnterHome,
-      pawnSpeedMs: newRules.pawnSpeedMs || 210,
-    };
-    setRules(effectiveRules);
-
-    const activeColors: PlayerColor[] = 
-      playerCount === 4
-        ? ['RED', 'GREEN', 'YELLOW', 'BLUE']
-        : playerCount === 3
-        ? ['RED', 'GREEN', 'YELLOW']
-        : seatingMode === 'opposite'
-        ? ['RED', 'YELLOW']
-        : ['RED', 'GREEN'];
-
-    const newPlayers: Player[] = (['RED', 'GREEN', 'YELLOW', 'BLUE'] as PlayerColor[]).map((color, idx) => ({
-      id: `p-${color.toLowerCase()}`,
-      name: playerNames[color] || `Player ${idx + 1}`,
-      color,
-      avatar: (playerAvatars && playerAvatars[color]) || ['🦁', '🐯', '🦅', '🐉'][idx],
-      pawns: INITIAL_PAWNS(color),
-      hasCaptured: false,
-      consecutiveSixes: 0,
-      rank: null,
-      isActive: activeColors.includes(color),
-      isAi: gameMode === 'VS_COMPUTER' && idx > 0,
-    }));
-
-    setPlayers(newPlayers);
-    const firstActiveIdx = newPlayers.findIndex(p => p.isActive);
-    setActivePlayerIndex(firstActiveIdx >= 0 ? firstActiveIdx : 0);
-    setDiceValue(6);
-    setPhase('WAITING_ROLL');
-    setLegalPawnIds([]);
-    const initialFreeze = generateRandomHazardIndices(4);
-    const initialJump = generateRandomHazardIndices(4, initialFreeze);
-    setFreezeStarIndices(initialFreeze);
-    setJumpIconIndices(initialJump);
+  // Fresh hazards for a new match, sized by the match rules (Freeze Stars / Red Jumps / Yellow Jumps)
+  const applyFreshHazards = (matchRules: GameRules) => {
+    const fresh = generateInitialHazards(getHazardLimits(matchRules));
+    setFreezeStarIndices(fresh.freezeStarIndices);
+    setJumpIconIndices(fresh.jumpIconIndices);
+    setDualJumpIndices(fresh.dualJumpIndices ?? []);
     setFreezeStarRespawnTimes([]);
     setJumpIconRespawnTimes([]);
-    lastFreezeRelocationRef.current = Date.now();
-    lastJumpRelocationRef.current = Date.now();
-    matchRollsCountRef.current = 0;
-    rollsWithoutSixRef.current = 0;
-    setNotification('Match Started! Tap dice to roll.');
-    setIsSetupOpen(false);
-    setIsGameOverOpen(false);
-    setCurrentScreen('GAME');
+    return fresh;
   };
 
   // Handle direct rematch with same players, avatars, colors and rules
@@ -1221,12 +1206,7 @@ export const App: React.FC = () => {
     setFriendlyKillPawnIds([]);
     setAnimatingPawn(null);
     setIsRolling(false);
-    const initialFreeze = generateRandomHazardIndices(4);
-    const initialJump = generateRandomHazardIndices(4, initialFreeze);
-    setFreezeStarIndices(initialFreeze);
-    setJumpIconIndices(initialJump);
-    setFreezeStarRespawnTimes([]);
-    setJumpIconRespawnTimes([]);
+    applyFreshHazards(rules);
     lastFreezeRelocationRef.current = Date.now();
     lastJumpRelocationRef.current = Date.now();
     matchRollsCountRef.current = 0;
@@ -1245,10 +1225,12 @@ export const App: React.FC = () => {
     newRules: GameRules,
     mode: GameMode = 'PASS_N_PLAY'
   ) => {
+    // The player's saved Custom Rules (Settings screen) win over the setup defaults; Quick Mode keeps its kill lock
+    const withCustom = applyCustomRules(newRules, loadCustomRules());
     const effectiveRules: GameRules = {
-      ...newRules,
-      mustCaptureToEnterHome: (mode === 'QUICK_MODE' || gameMode === 'QUICK_MODE') ? true : newRules.mustCaptureToEnterHome,
-      pawnSpeedMs: newRules.pawnSpeedMs || 210,
+      ...withCustom,
+      mustCaptureToEnterHome: (mode === 'QUICK_MODE' || gameMode === 'QUICK_MODE') ? true : withCustom.mustCaptureToEnterHome,
+      pawnSpeedMs: withCustom.pawnSpeedMs || 230,
     };
     setRules(effectiveRules);
     setGameMode(mode);
@@ -1258,12 +1240,7 @@ export const App: React.FC = () => {
     setDiceValue(6);
     setPhase('WAITING_ROLL');
     setLegalPawnIds([]);
-    const initialFreeze = generateRandomHazardIndices(4);
-    const initialJump = generateRandomHazardIndices(4, initialFreeze);
-    setFreezeStarIndices(initialFreeze);
-    setJumpIconIndices(initialJump);
-    setFreezeStarRespawnTimes([]);
-    setJumpIconRespawnTimes([]);
+    const freshHazards = applyFreshHazards(effectiveRules);
     lastFreezeRelocationRef.current = Date.now();
     lastJumpRelocationRef.current = Date.now();
     matchRollsCountRef.current = 0;
@@ -1281,12 +1258,13 @@ export const App: React.FC = () => {
     saveCurrentGame({
       gameMode: mode,
       boardTheme,
-      rules: newRules,
+      rules: effectiveRules,
       players: newPlayers,
       activePlayerIndex: firstActiveIdx >= 0 ? firstActiveIdx : 0,
-      freezeStarIndices: initialFreeze,
-      jumpIconIndex: initialJump[0] ?? null,
-      jumpIconIndices: initialJump,
+      freezeStarIndices: freshHazards.freezeStarIndices,
+      jumpIconIndex: freshHazards.jumpIconIndex,
+      jumpIconIndices: freshHazards.jumpIconIndices,
+      dualJumpIndices: freshHazards.dualJumpIndices,
       freezeStarRespawnTimes: [],
       jumpIconRespawnTime: null,
       jumpIconRespawnTimes: [],
@@ -1317,6 +1295,12 @@ export const App: React.FC = () => {
     const dedupedJump = Array.from(new Set(loadedJump)).filter(idx => !dedupedFreeze.includes(idx));
     setFreezeStarIndices(dedupedFreeze);
     setJumpIconIndices(dedupedJump);
+    // Older saves have no Red/Yellow split: their first 2 jump icons were the Red (forward/backward) ones
+    setDualJumpIndices(
+      Array.isArray(savedGame.dualJumpIndices)
+        ? savedGame.dualJumpIndices.filter(idx => dedupedJump.includes(idx))
+        : dedupedJump.slice(0, 2)
+    );
     setFreezeStarRespawnTimes(savedGame.freezeStarRespawnTimes || []);
     setJumpIconRespawnTimes(savedGame.jumpIconRespawnTimes || (savedGame.jumpIconRespawnTime !== null && savedGame.jumpIconRespawnTime !== undefined ? [savedGame.jumpIconRespawnTime] : []));
     lastFreezeRelocationRef.current = Date.now();
@@ -1351,6 +1335,42 @@ export const App: React.FC = () => {
   const handleCancelExit = () => {
     soundEngine.playButtonClick();
     setIsExitConfirmOpen(false);
+  };
+
+  // Exit Player: remove one player (and their tokens) from the running match
+  const exitablePlayers = getExitablePlayers(players, gameMode);
+  const isExitPlayerBusy = isRolling || phase === 'ROLLING' || phase === 'ANIMATING_MOVE' || animatingPawn !== null;
+
+  const handleConfirmExitPlayer = (playerId: string) => {
+    if (isExitPlayerBusy) return;
+    const result = removePlayerFromMatch(players, playerId, activePlayerIndex, gameMode);
+    if (!result) {
+      setIsExitPlayerOpen(false);
+      return;
+    }
+    const removed = players.find(p => p.id === playerId);
+    soundEngine.playButtonClick();
+    setIsExitPlayerOpen(false);
+    setPlayers(result.players);
+    setLegalPawnIds([]);
+    setFriendlyKillPawnIds([]);
+
+    if (result.matchOver) {
+      setPhase('GAME_OVER');
+      setWinningTeam(result.winningTeam);
+      setIsGameOverOpen(true);
+      setNotification(`${removed?.name ?? 'Player'} left the match`);
+      return;
+    }
+
+    if (result.removedWasActive) {
+      // The turn passes straight to the next player
+      setActivePlayerIndex(result.activePlayerIndex);
+      setPhase('WAITING_ROLL');
+      setNotification(`${removed?.name ?? 'Player'} left. ${result.players[result.activePlayerIndex].name}'s Turn`);
+    } else {
+      setNotification(`${removed?.name ?? 'Player'} left the match`);
+    }
   };
 
   const getPlayerByColor = (color: PlayerColor) => players.find(p => p.color === color)!;
@@ -1517,7 +1537,7 @@ export const App: React.FC = () => {
                 bonusOnCapture: true,
                 bonusOnHomeReach: true,
                 safeZoneMode: 'standard',
-                pawnSpeedMs: 210,
+                pawnSpeedMs: 230,
                 autoMoveSingleLegal: true,
                 friendlyKill: true,
                 oneTokenOut: false,
@@ -1586,6 +1606,7 @@ export const App: React.FC = () => {
               freezeStarIndices={freezeStarIndices}
               jumpIconIndex={jumpIconIndices.length > 0 ? jumpIconIndices[0] : null}
               jumpIconIndices={jumpIconIndices}
+              dualJumpIndices={dualJumpIndices}
               movablePlayerId={getControllingPlayer(activePlayer, players, gameMode).id}
               selectedTokenId={selectedToken}
               pawnSpeedMs={rules.pawnSpeedMs}
@@ -1644,7 +1665,20 @@ export const App: React.FC = () => {
                     className="fixed inset-0 z-40"
                     onClick={() => setIsGameMenuOpen(false)}
                   />
-                  <div className="absolute bottom-full left-0 mb-2 w-36 rounded-2xl bg-slate-900/95 border border-slate-700/90 shadow-2xl backdrop-blur-xl p-1.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                  <div className="absolute bottom-full left-0 mb-2 w-40 rounded-2xl bg-slate-900/95 border border-slate-700/90 shadow-2xl backdrop-blur-xl p-1.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                    {gameMode !== 'VS_COMPUTER' && exitablePlayers.length > 1 && phase !== 'GAME_OVER' && (
+                      <button
+                        onClick={() => {
+                          soundEngine.playButtonClick();
+                          setIsGameMenuOpen(false);
+                          setIsExitPlayerOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:text-white hover:bg-amber-500/20 active:bg-amber-500/30 transition-colors cursor-pointer"
+                      >
+                        <UserMinus className="w-4 h-4 text-amber-400" />
+                        <span>Exit Player</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         soundEngine.playButtonClick();
@@ -1684,8 +1718,8 @@ export const App: React.FC = () => {
       <SetupModal
         isOpen={isSetupOpen}
         onClose={() => setIsSetupOpen(false)}
-        gameMode={gameMode}
-        onStartGame={handleStartGame}
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
       />
 
       {/* Game Over Celebration Modal */}
@@ -1721,6 +1755,19 @@ export const App: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Exit Player flow: select player -> confirm / back */}
+      <ExitPlayerModal
+        isOpen={isExitPlayerOpen && currentScreen === 'GAME'}
+        players={exitablePlayers}
+        isBusy={isExitPlayerBusy}
+        endsMatchIfRemoved={(id) => removePlayerFromMatch(players, id, activePlayerIndex, gameMode)?.matchOver ?? false}
+        onConfirm={handleConfirmExitPlayer}
+        onClose={() => {
+          soundEngine.playButtonClick();
+          setIsExitPlayerOpen(false);
+        }}
+      />
 
       {/* Exit Confirmation Dialog (Simple theme matching game) */}
       {isExitConfirmOpen && (

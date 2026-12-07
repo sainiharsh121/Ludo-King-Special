@@ -73,6 +73,25 @@ export const ELIGIBLE_HAZARD_INDICES: number[] = Array.from({ length: 52 }, (_, 
   .filter(i => !START_CELL_INDICES.includes(i) && !MID_STAR_INDICES.includes(i));
 
 /**
+ * Global track indices (0..51) currently holding at least one token on the running track.
+ * Tokens in the yard, the home corridor or at home are not on the shared track, so they don't count.
+ * Used so that powers (Freeze Stars / Jump Icons) are never placed underneath a placed token.
+ */
+export function getOccupiedTrackIndices(
+  players: { color: PlayerColor; pawns: { step: number; isHome: boolean; inHomeCorridor?: boolean }[] }[]
+): number[] {
+  const occupied = new Set<number>();
+  for (const player of players) {
+    for (const pawn of player.pawns) {
+      if (pawn.isHome || pawn.inHomeCorridor) continue;
+      const idx = stepToGlobalIndex(player.color, pawn.step);
+      if (idx !== null) occupied.add(idx);
+    }
+  }
+  return Array.from(occupied);
+}
+
+/**
  * Pick 'count' random unique track indices from eligible common cells, avoiding any specified 'excluded' indices.
  */
 export function generateRandomHazardIndices(count: number, excluded: number[] = []): number[] {
@@ -113,10 +132,49 @@ export function respawnSingleHazard(excluded: number[] = []): number | null {
   return picked.length > 0 ? picked[0] : null;
 }
 
+/** How many of each power live on the track (set from the Custom Rules screen). */
+export interface HazardLimits {
+  freeze: number; // Freeze Stars
+  red: number; // Red Jump Icons (forward OR backward)
+  yellow: number; // Yellow Jump Icons (forward only)
+}
+
+export const MAX_HAZARD_COUNT = 10;
+export const DEFAULT_HAZARD_LIMITS: HazardLimits = { freeze: 4, red: 2, yellow: 2 };
+
+const clampHazardCount = (value: unknown, fallback: number): number => {
+  const n = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : fallback;
+  return Math.max(0, Math.min(MAX_HAZARD_COUNT, n));
+};
+
+/**
+ * Effective number of Freeze Stars / Red Jumps / Yellow Jumps for a rule set.
+ * A power that is switched off counts as 0; counts are clamped to 0..10.
+ */
+export function getHazardLimits(rules?: {
+  freezeStarsEnabled?: boolean;
+  freezeStarCount?: number;
+  jumpIconEnabled?: boolean;
+  redJumpEnabled?: boolean;
+  redJumpCount?: number;
+  yellowJumpEnabled?: boolean;
+  yellowJumpCount?: number;
+} | null): HazardLimits {
+  if (!rules) return { ...DEFAULT_HAZARD_LIMITS };
+  const jumpsOff = rules.jumpIconEnabled === false;
+  return {
+    freeze: rules.freezeStarsEnabled === false ? 0 : clampHazardCount(rules.freezeStarCount, DEFAULT_HAZARD_LIMITS.freeze),
+    red: jumpsOff || rules.redJumpEnabled === false ? 0 : clampHazardCount(rules.redJumpCount, DEFAULT_HAZARD_LIMITS.red),
+    yellow: jumpsOff || rules.yellowJumpEnabled === false ? 0 : clampHazardCount(rules.yellowJumpCount, DEFAULT_HAZARD_LIMITS.yellow),
+  };
+}
+
 export interface HazardRespawnState {
   freezeStarIndices: number[];
   jumpIconIndex: number | null;
   jumpIconIndices: number[];
+  /** Subset of jumpIconIndices that are Red (forward/backward) jump icons; the rest are Yellow (forward only) */
+  dualJumpIndices?: number[];
   freezeStarRespawnTimes: number[];
   jumpIconRespawnTime: number | null;
   jumpIconRespawnTimes: number[];
@@ -133,7 +191,8 @@ export interface HazardRespawnResult {
  * Generates 4 Freeze Stars and 4 Jump Icons on the track.
  */
 export function initializeHazardState(
-  initialMatch?: Partial<HazardRespawnState> | null
+  initialMatch?: Partial<HazardRespawnState> | null,
+  limits: HazardLimits = DEFAULT_HAZARD_LIMITS
 ): HazardRespawnState {
   if (initialMatch && Array.isArray(initialMatch.freezeStarIndices)) {
     const jumpArr = Array.isArray(initialMatch.jumpIconIndices)
@@ -146,17 +205,32 @@ export function initializeHazardState(
       freezeStarIndices: initialMatch.freezeStarIndices,
       jumpIconIndex: jumpArr[0] ?? null,
       jumpIconIndices: jumpArr,
+      // Older saves have no dual list: their first 2 jump icons were the dual (red) ones
+      dualJumpIndices: Array.isArray(initialMatch.dualJumpIndices)
+        ? initialMatch.dualJumpIndices.filter(idx => jumpArr.includes(idx))
+        : jumpArr.slice(0, 2),
       freezeStarRespawnTimes: initialMatch.freezeStarRespawnTimes || [],
       jumpIconRespawnTime: jumpTimes[0] ?? null,
       jumpIconRespawnTimes: jumpTimes,
     };
   }
-  const initialFreeze = generateRandomHazardIndices(4);
-  const pickedJump = generateRandomHazardIndices(4, initialFreeze);
+  return generateInitialHazards(limits);
+}
+
+/**
+ * Fresh, non-overlapping hazards for a new match: `limits.freeze` Freeze Stars,
+ * `limits.red` Red Jump Icons and `limits.yellow` Yellow Jump Icons (Red ones listed first).
+ */
+export function generateInitialHazards(limits: HazardLimits = DEFAULT_HAZARD_LIMITS): HazardRespawnState {
+  const freeze = generateRandomHazardIndices(limits.freeze);
+  const red = generateRandomHazardIndices(limits.red, freeze);
+  const yellow = generateRandomHazardIndices(limits.yellow, [...freeze, ...red]);
+  const jumps = [...red, ...yellow];
   return {
-    freezeStarIndices: initialFreeze,
-    jumpIconIndex: pickedJump[0] ?? null,
-    jumpIconIndices: pickedJump,
+    freezeStarIndices: freeze,
+    jumpIconIndex: jumps[0] ?? null,
+    jumpIconIndices: jumps,
+    dualJumpIndices: red,
     freezeStarRespawnTimes: [],
     jumpIconRespawnTime: null,
     jumpIconRespawnTimes: [],
@@ -168,10 +242,13 @@ export function initializeHazardState(
  * onto eligible common track cells without colliding with each other or existing safe cells.
  * Retains unconsumed pending timestamps if board capacity is reached.
  * Enforces up to 4 Freeze Stars and 4 Jump Icons on board with 2-3 minute random cycles.
+ * `occupied` = track cells holding a token: powers are never respawned underneath a placed token.
  */
 export function processHazardRespawns(
   state: HazardRespawnState,
-  now: number = Date.now()
+  now: number = Date.now(),
+  occupied: number[] = [],
+  limits: HazardLimits = DEFAULT_HAZARD_LIMITS
 ): HazardRespawnResult {
   const { freezeStarIndices, jumpIconIndices, freezeStarRespawnTimes, jumpIconRespawnTimes } = state;
   const currentJumpArr = jumpIconIndices || (state.jumpIconIndex !== null && state.jumpIconIndex !== undefined ? [state.jumpIconIndex] : []);
@@ -194,11 +271,11 @@ export function processHazardRespawns(
 
   // Respawn ready freeze stars (ensuring up to 4 freeze stars total on board)
   for (let i = 0; i < readyFreezeTimes.length; i++) {
-    if (newFreezeStars.length >= 4) {
+    if (newFreezeStars.length >= limits.freeze) {
       unconsumedFreezeTimes.push(...readyFreezeTimes.slice(i));
       break;
     }
-    const excluded = [...newFreezeStars, ...newJumpIcons];
+    const excluded = [...newFreezeStars, ...newJumpIcons, ...occupied];
     const newIdx = respawnSingleHazard(excluded);
     if (newIdx !== null) {
       newFreezeStars.push(newIdx);
@@ -209,14 +286,27 @@ export function processHazardRespawns(
   }
 
   // Respawn ready jump icons (ensuring up to 4 jump icons total on board)
+  // Red (dual) jump icons already on the board; anything else is a Yellow (forward-only) one.
+  // The kind of a respawned icon is whichever kind is currently below its target count.
+  let newDual = (Array.isArray(state.dualJumpIndices) ? state.dualJumpIndices : currentJumpArr.slice(0, 2))
+    .filter(idx => newJumpIcons.includes(idx));
+  const jumpCap = limits.red + limits.yellow;
+
   for (let i = 0; i < readyJumpTimes.length; i++) {
-    if (newJumpIcons.length >= 4) {
+    if (newJumpIcons.length >= jumpCap) {
       unconsumedJumpTimes.push(...readyJumpTimes.slice(i));
       break;
     }
-    const excluded = [...newFreezeStars, ...newJumpIcons];
+    const excluded = [...newFreezeStars, ...newJumpIcons, ...occupied];
     const newIdx = respawnSingleHazard(excluded);
     if (newIdx !== null) {
+      const redOnBoard = newDual.length;
+      const yellowOnBoard = newJumpIcons.length - redOnBoard;
+      const redDeficit = limits.red - redOnBoard;
+      const yellowDeficit = limits.yellow - yellowOnBoard;
+      if (redDeficit > 0 && redDeficit >= yellowDeficit) {
+        newDual = [...newDual, newIdx];
+      }
       newJumpIcons.push(newIdx);
       respawnedJump = true;
     } else {
@@ -229,6 +319,7 @@ export function processHazardRespawns(
       freezeStarIndices: newFreezeStars,
       jumpIconIndex: newJumpIcons[0] ?? null,
       jumpIconIndices: newJumpIcons,
+      dualJumpIndices: newDual,
       freezeStarRespawnTimes: [...unconsumedFreezeTimes, ...unreadyFreezeTimes],
       jumpIconRespawnTime: unreadyJumpTimes[0] ?? null,
       jumpIconRespawnTimes: [...unconsumedJumpTimes, ...unreadyJumpTimes],

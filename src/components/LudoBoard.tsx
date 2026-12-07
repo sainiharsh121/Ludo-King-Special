@@ -25,6 +25,8 @@ interface LudoBoardProps {
   freezeStarIndices?: number[];
   jumpIconIndex?: number | null;
   jumpIconIndices?: number[];
+  /** Red (forward/backward) jump icons; the other jump icons are Yellow (forward only) */
+  dualJumpIndices?: number[];
   movablePlayerId?: string;
   selectedTokenId?: TokenId;
   pawnSpeedMs?: number;
@@ -43,9 +45,10 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
   freezeStarIndices = [],
   jumpIconIndex = null,
   jumpIconIndices = [],
+  dualJumpIndices,
   movablePlayerId,
   selectedTokenId,
-  pawnSpeedMs = 210,
+  pawnSpeedMs = 230,
   rules,
   unlockedPlayerColor = null,
 }) => {
@@ -447,7 +450,11 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
 
   // Helper to render Jump Icon on board (Rule 2: Energetic zap / spring jump icon with dual forward/backward support)
   const renderJumpIcon = (trackIdx?: number) => {
-    const isDual = trackIdx !== undefined && Array.isArray(jumpIconIndices) && jumpIconIndices.indexOf(trackIdx) < 2;
+    const isDual = trackIdx === undefined
+      ? false
+      : Array.isArray(dualJumpIndices)
+      ? dualJumpIndices.includes(trackIdx)
+      : Array.isArray(jumpIconIndices) && jumpIconIndices.indexOf(trackIdx) < 2;
     return (
       <div
         className="relative flex items-center justify-center animate-bounce z-10"

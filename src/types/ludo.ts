@@ -29,8 +29,15 @@ export interface Player {
 
 export type SafeZoneMode = 'standard' | 'exits_only' | 'none';
 
+/**
+ * Which dice roll opens a token from the yard:
+ *  SIX: only a 6 | ONE_OR_SIX: a 1 or a 6 | FIVE: only a 5 | ONE: only a 1
+ */
+export type PawnUnlockRule = 'SIX' | 'ONE_OR_SIX' | 'FIVE' | 'ONE';
+
 export interface GameRules {
-  openOnSixOnly: boolean; // true: 6 only, false: 1 or 6
+  openOnSixOnly: boolean; // true: 6 only, false: 1 or 6 (legacy flag; `pawnUnlock` wins when set)
+  pawnUnlock?: PawnUnlockRule; // Which roll opens a token from the yard (default derived from openOnSixOnly)
   mustCaptureToEnterHome: boolean; // Quick game rule (false in Classic; true in Quick Mode)
   threeSixesForfeit: boolean; // rolling three 6s forfeits turn
   bonusOnCapture: boolean; // extra roll upon capturing opponent
@@ -42,6 +49,11 @@ export interface GameRules {
   oneTokenOut?: boolean; // In "Play - One Token Out -": true = 1 token starts on board track, 3 in yard
   freezeStarsEnabled?: boolean; // Rule 1: 2 random freeze stars in 5-minute cycle
   jumpIconEnabled?: boolean; // Rule 2: 1 random jump icon in 7-minute cycle
+  freezeStarCount?: number; // How many Freeze Stars live on the track (0..10, default 4)
+  redJumpEnabled?: boolean; // Red Jump Icons (forward OR backward 1-5) on/off (default on)
+  redJumpCount?: number; // How many Red Jump Icons (0..10, default 2)
+  yellowJumpEnabled?: boolean; // Yellow Jump Icons (forward only +1..+5) on/off (default on)
+  yellowJumpCount?: number; // How many Yellow Jump Icons (0..10, default 2)
   freezeStarCycleMs?: number; // Milliseconds per freeze star relocation cycle (default 300,000 = 5 min)
   jumpIconCycleMs?: number; // Milliseconds per jump icon relocation cycle (default 420,000 = 7 min)
   freezeStarRespawnMinMs?: number; // Minimum ms before used freeze star respawns (default: 180,000 = 3 min)
@@ -112,6 +124,7 @@ export interface SavedGame {
   freezeStarIndices?: number[];
   jumpIconIndex?: number | null;
   jumpIconIndices?: number[];
+  dualJumpIndices?: number[]; // Subset of jumpIconIndices that are Red (forward/backward) jump icons
   freezeStarRespawnTimes?: number[];
   jumpIconRespawnTime?: number | null;
   jumpIconRespawnTimes?: number[];
