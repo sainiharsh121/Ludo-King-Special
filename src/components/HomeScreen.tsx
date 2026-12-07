@@ -152,32 +152,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           )}
         </div>
 
-        {/* 3. Interactive Hotspot: Top Left Settings Cog */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => {
-            soundEngine.playButtonClick();
-            onOpenSettings();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              soundEngine.playButtonClick();
-              onOpenSettings();
-            }
-          }}
-          title="Settings & Custom Game Rules"
-          aria-label="Settings and Custom Game Rules"
-          className="absolute z-30 cursor-pointer rounded-lg hover:bg-white/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '12.8%',
-            top: '5.2%',
-            width: '7.5%',
-            height: '4.0%',
-          }}
-        />
-
         {/* 4. Locked Game Mode Hotspots (Row 1: Online, Team Up, Friends) */}
         <div
           role="button"
@@ -395,6 +369,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           >
             Chat
           </span>
+        </button>
+
+        {/* 8b. Settings dock tab (the original header cog icon, icon only), right next to CHAT */}
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playButtonClick();
+            onOpenSettings();
+          }}
+          title="Settings & Custom Game Rules"
+          aria-label="Settings and Custom Game Rules"
+          className="absolute z-20 cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 hover:bg-white/5"
+          style={{
+            left: '43.5%',
+            top: '92.7%',
+            width: '18%',
+            height: '7.3%',
+          }}
+        >
+          <img
+            src="/settings_icon.png"
+            alt=""
+            draggable={false}
+            className="w-8 h-auto select-none pointer-events-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]"
+          />
         </button>
 
         {/* 9. Floating Toast Notification Banner (WCAG 1.4.13: Hoverable, Dismissible, Persistent) */}

@@ -73,7 +73,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     >
       {/* 1. Authentic Reference Image Wallpaper (Full Screen Cover) */}
       <img
-        src="/splash_screen_clean.jpg"
+        src="/app_bg.jpg"
         alt="Ludo Splash Screen"
         className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
       />
