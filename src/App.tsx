@@ -25,6 +25,7 @@ import { PassNPlayTeamUpSetupScreen } from './components/PassNPlayTeamUpSetupScr
 import { TeamUpTaskSelectionScreen } from './components/TeamUpTaskSelectionScreen';
 import { MobileFrame } from './components/MobileFrame';
 import { soundEngine } from './utils/soundEngine';
+import { useCoins } from './utils/useCoins';
 import confetti from 'canvas-confetti';
 import { 
   getLegalPawns, 
@@ -141,15 +142,8 @@ export const getControllingPlayer = (
   return currentActivePlayer;
 };
 
-const checkHasSeenSplash = (): boolean => {
-  try {
-    return localStorage.getItem(SPLASH_SEEN_STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
-};
-
-const getInitialScreen = (): AppScreen => {
+/** The splash screen opens first on EVERY app launch (the lobby follows after the player taps in). */
+export const getInitialScreen = (): AppScreen => {
   try {
     // 1. Check URL Hash first (e.g. #pass-classic, #pass-team, #pass-n-play, #home, #game, #splash)
     if (typeof window !== 'undefined') {
@@ -191,8 +185,8 @@ const getInitialScreen = (): AppScreen => {
       return saved;
     }
 
-    // 3. Fallback: if splash has already been seen, go to HOME, else SPLASH
-    return checkHasSeenSplash() ? 'HOME' : 'SPLASH';
+    // 3. Default: every launch starts on the splash screen (the remembered screen is cleared on launch)
+    return 'SPLASH';
   } catch {
     return 'SPLASH';
   }
@@ -499,6 +493,8 @@ export const App: React.FC = () => {
 
   // Modals & Menu
   const [isSetupOpen, setIsSetupOpen] = useState<boolean>(false);
+  // Coin balance (starts at 0; no way to earn or spend coins yet)
+  const { coins } = useCoins();
   const [isGameOverOpen, setIsGameOverOpen] = useState<boolean>(false);
   const [isGameMenuOpen, setIsGameMenuOpen] = useState<boolean>(false);
   const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
@@ -1322,11 +1318,14 @@ export const App: React.FC = () => {
     setCurrentScreen('HOME');
   };
 
+  /** Leaving a finished/abandoned match: Pass N Play modes return to the mode + token page (page 3); Vs Computer has no such page, so it returns to the lobby. */
+  const screenAfterMatch = (): AppScreen => (gameMode === 'VS_COMPUTER' ? 'HOME' : 'PASS_N_PLAY_SETUP');
+
   const handleConfirmExit = () => {
     soundEngine.playButtonClick();
     setIsExitConfirmOpen(false);
     setIsGameMenuOpen(false);
-    setCurrentScreen('HOME');
+    setCurrentScreen(screenAfterMatch());
     try {
       localStorage.removeItem(ACTIVE_MATCH_STORAGE_KEY);
     } catch {}
@@ -1392,22 +1391,15 @@ export const App: React.FC = () => {
             setCurrentScreen('PASS_N_PLAY_SETUP');
           }}
           onStartVsComputer={() => {
+            soundEngine.playButtonClick();
             setGameMode('VS_COMPUTER');
-            setIsSetupOpen(true);
+            setCurrentScreen('PASS_N_PLAY_CLASSIC_SETUP');
           }}
-          onStartQuickMode={() => {
-            setGameMode('QUICK_MODE');
-            setIsSetupOpen(true);
-          }}
-          onStartTeamUp={() => {
-            setGameMode('TEAM_UP');
-            setIsSetupOpen(true);
-          }}
+          onOpenSettings={() => setIsSetupOpen(true)}
+          settingsOpen={isSetupOpen}
+          coins={coins}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
-          currentTheme={boardTheme}
-          onSelectTheme={(t) => setBoardTheme(t)}
-          onOpenSettings={() => setIsSetupOpen(true)}
           onShowSplash={() => setCurrentScreen('SPLASH')}
         />
       ) : currentScreen === 'PASS_N_PLAY_SETUP' ? (
@@ -1438,13 +1430,13 @@ export const App: React.FC = () => {
       ) : currentScreen === 'PASS_N_PLAY_CLASSIC_SETUP' ? (
         /* ==================== 3. PAGE 5A: CLASSIC PLAYER SETUP (Image 1 Reference) ==================== */
         <PassNPlayClassicSetupScreen
-          onBack={() => setCurrentScreen('PASS_N_PLAY_SETUP')}
+          onBack={() => setCurrentScreen(gameMode === 'VS_COMPUTER' ? 'HOME' : 'PASS_N_PLAY_SETUP')}
           onStartGame={(newPlayers, newRules) => handleStartPassNPlayMatch(newPlayers, newRules, gameMode)}
+          minBots={gameMode === 'VS_COMPUTER' ? 1 : 0}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
           selectedToken={selectedToken}
           boardTheme={boardTheme}
-          onLoadSavedGame={handleLoadSavedGame}
         />
       ) : currentScreen === 'PASS_N_PLAY_TEAM_UP_SETUP' ? (
         /* ==================== 4. PAGE 5B: TEAM UP PLAYER SETUP (Image 2 Reference) ==================== */
@@ -1731,7 +1723,7 @@ export const App: React.FC = () => {
         onRestart={handleRematch}
         onHome={() => {
           setIsGameOverOpen(false);
-          setCurrentScreen('HOME');
+          setCurrentScreen(screenAfterMatch());
           try {
             localStorage.removeItem(ACTIVE_MATCH_STORAGE_KEY);
           } catch {}

@@ -1,6 +1,7 @@
 /**
  * Rule: every app launch starts a fresh game. The running match and remembered screen are discarded,
  * while manually saved games, the splash-seen flag and preferences are kept.
+ * The splash screen is shown first on every launch.
  */
 const store: Record<string, string> = {};
 (globalThis as any).localStorage = {
@@ -20,6 +21,7 @@ import {
   ACTIVE_MATCH_STORAGE_KEY,
   ACTIVE_SCREEN_STORAGE_KEY,
   SPLASH_SEEN_STORAGE_KEY,
+  getInitialScreen,
 } from '../src/App';
 
 let passed = 0;
@@ -48,7 +50,9 @@ check('unfinished match is discarded on launch', getSavedActiveMatch() === null 
 check('remembered screen (e.g. GAME) is discarded on launch', !(ACTIVE_SCREEN_STORAGE_KEY in store));
 check('stale URL hash (#game) is cleared', replacedUrl === '/');
 check('manually saved games are kept', store['ludo_saved_games'] !== undefined);
-check('splash-seen flag is kept (no splash on every launch)', store[SPLASH_SEEN_STORAGE_KEY] === 'true');
+check('splash-seen flag is kept', store[SPLASH_SEEN_STORAGE_KEY] === 'true');
+(globalThis as any).window.location.hash = ''; // the real replaceState clears the hash
+check('app opens on the splash screen even after the splash was seen before', getInitialScreen() === 'SPLASH');
 check('player preferences (token skin) are kept', store['ludo_pnp_token'] === 'ninja');
 
 console.log(`🎉 ALL FRESH-START TESTS PASSED (${passed})`);

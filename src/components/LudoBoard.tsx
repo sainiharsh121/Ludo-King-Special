@@ -4,7 +4,7 @@ import {
   getPawnCoordinate, 
   GLOBAL_TRACK,
 } from '../utils/boardCoordinates';
-import { Star, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap, Crown, Lock, Unlock } from 'lucide-react';
+import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap, Crown, Lock, Unlock } from 'lucide-react';
 import { TokenPreviewSVG, getCanonicalFamily } from './TokenPreviewSVG';
 
 interface LudoBoardProps {
@@ -426,25 +426,26 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
     return gridOffsets[index % 4];
   };
 
-  // Helper to render Star Badge on safe cells (Role map: Dark grid line on Silver track is 11.4:1)
+  // Helper to render the golden shield on safe cells (tokens standing here cannot be captured)
   const renderSafeStar = () => (
-    <Star
-      className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2] fill-none"
-      style={{ color: 'var(--grid-line)' }}
+    <img
+      src="/safe_shield.png"
+      alt=""
+      title="Safe tile"
+      draggable={false}
+      className="w-4 h-4 sm:w-5 sm:h-5 object-contain select-none pointer-events-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
     />
   );
 
-  // Helper to render Freeze Star on board (Rule 1: Icy cyan star with frost shimmer)
+  // Helper to render Freeze Star on board (Rule 1: ice crystal icon with a gentle frost pulse)
   const renderFreezeStar = () => (
     <div className="relative flex items-center justify-center animate-pulse z-10" title="Freeze Star">
-      <Star
-        className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[1.8]"
-        style={{
-          color: 'var(--grid-line)',
-          fill: 'var(--seat-blue)',
-        }}
+      <img
+        src="/freeze_crystal.png"
+        alt=""
+        draggable={false}
+        className="w-5 h-5 sm:w-6 sm:h-6 object-contain select-none pointer-events-none drop-shadow-[0_0_3px_rgba(120,210,255,0.9)]"
       />
-      <span className="absolute -top-1.5 -right-1.5 text-[8px] leading-none select-none pointer-events-none drop-shadow">❄️</span>
     </div>
   );
 

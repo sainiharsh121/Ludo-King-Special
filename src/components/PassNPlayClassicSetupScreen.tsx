@@ -1,24 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Player, PlayerColor, GameRules, SavedGame, TokenId, BoardTheme } from '../types/ludo';
+import { Player, PlayerColor, GameRules, TokenId, BoardTheme } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
-import { SavedGamesModal } from './SavedGamesModal';
 import {
   TokenPreviewSVG,
   NINE_TOKEN_COLORS,
   normalizeTokenHex,
-  LUDO_TOKEN_PALETTE,
-  TokenColorOption
 } from './TokenPreviewSVG';
-import {
-  Check,
-  Bot,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  Sparkles,
-  ArrowRightLeft,
-  AlertCircle
-} from 'lucide-react';
+import { Check, Bot, Dices, Play, ArrowRightLeft, AlertCircle } from 'lucide-react';
+import { FOCUS_RING, GlassPanel, SectionHeader, IconButton, Segmented, PrimaryButton, SetupShell } from './SetupUI';
 
 interface PassNPlayClassicSetupScreenProps {
   onBack: () => void;
@@ -27,7 +16,8 @@ interface PassNPlayClassicSetupScreenProps {
   onToggleSound: () => void;
   selectedToken?: TokenId;
   boardTheme?: BoardTheme;
-  onLoadSavedGame?: (savedGame: SavedGame) => void;
+  /** Vs Computer: at least this many seats are always computer-controlled (0 = normal Pass & Play) */
+  minBots?: number;
 }
 
 // Storage keys for persisting user choices across reloads
@@ -44,7 +34,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
   onToggleSound,
   selectedToken = 'pin',
   boardTheme = 'classic',
-  onLoadSavedGame,
+  minBots = 0,
 }) => {
   // Player Count: Maximum 4 players (only 2P, 3P, 4P supported; 5P & 6P strictly removed)
   const [playerCount, setPlayerCount] = useState<number>(() => {
@@ -70,7 +60,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
       }
     } catch { }
     // Default 2P: Red & Purple seats
-    return ['var(--seat-red)', 'var(--seat-purple)'];
+    return [normalizeTokenHex('var(--seat-red)'), normalizeTokenHex('var(--seat-purple)')];
   });
 
   // Active Player Slot being focused for color customization (0..playerCount-1)
@@ -108,8 +98,11 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     return 0;
   });
 
-  const [showBotPicker, setShowBotPicker] = useState<boolean>(false);
-  const [showSavedGames, setShowSavedGames] = useState<boolean>(false);
+  // Vs Computer always has at least `minBots` computer players
+  useEffect(() => {
+    if (minBots > 0 && botCount < minBots) setBotCount(minBots);
+  }, [minBots, botCount]);
+
   const [rollingDiceIndex, setRollingDiceIndex] = useState<number | null>(null);
 
   // Synchronize choices to localStorage so reload keeps exact state
@@ -228,15 +221,9 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     }, 700);
   };
 
-  const handleToggleBotPicker = () => {
-    soundEngine.playButtonClick();
-    setShowBotPicker(prev => !prev);
-  };
-
   const handleSelectBots = (count: number) => {
     soundEngine.playButtonClick();
-    setBotCount(count);
-    setShowBotPicker(false);
+    setBotCount(Math.max(minBots, count));
   };
 
   // Exact Quota Rule:
@@ -303,402 +290,188 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     onStartGame(finalPlayers, rules);
   };
 
+  const colorOf = (hex?: string) =>
+    hex ? NINE_TOKEN_COLORS.find(c => c.hex.toLowerCase() === normalizeTokenHex(hex)) : undefined;
+
+  const missing = playerCount - selectedHexes.length;
+  const botOptions = Array.from({ length: playerCount }, (_, i) => i).filter(n => n >= minBots);
+
   return (
-    <div className="relative w-full h-full select-none overflow-hidden flex items-center justify-center font-['Nunito',sans-serif] bg-[#07245c]">
-      {/* 
-        Mobile Stage Container:
-        Locks the exact 469:1024 native mobile game aspect ratio matching HomeScreen.tsx.
-        Ensures perfect proportions, tight vertical rhythm, and prevents oversized stretching on larger viewports.
-      */}
-      <div 
-        className="relative mx-auto h-full max-h-full max-w-full overflow-hidden flex flex-col justify-between shadow-2xl p-2 sm:p-2.5"
-        style={{
-          aspectRatio: '469 / 1024',
-          maxWidth: '100%',
-          maxHeight: '100%',
-          width: '100%',
-        }}
-      >
-        {/* 1. Underlying Dark Lobby Backdrop */}
-        <img
-          src="/page2_reference.jpg"
-          alt="Lobby Backdrop"
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none filter brightness-[0.20] contrast-[1.15]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#02183d]/90 via-[#03235b]/85 to-[#021535]/95 pointer-events-none" />
-
-        {/* 2. Top Header Status Bar */}
-        <div className="relative z-20 w-full pt-1 px-1 flex items-center justify-between pointer-events-auto">
-          {/* Profile Card on Left */}
-          <div className="flex items-center gap-1.5">
-            <div className="relative w-8 h-8 rounded-lg border-2 border-amber-400 bg-gradient-to-b from-slate-800 to-slate-900 overflow-hidden shadow-md flex items-center justify-center">
-              <span className="text-base">🦁</span>
-              <div className="absolute -bottom-1 -left-1 w-3.5 h-3.5 bg-amber-400 rounded-full flex items-center justify-center text-[8px] font-black text-slate-950 border border-amber-200 shadow">
-                1
-              </div>
-            </div>
-          </div>
-
-          {/* Currency Counters */}
-          <div className="flex items-center gap-1.5">
-            {/* Diamonds */}
-            <div className="flex items-center gap-1 bg-[#061e47]/90 border border-sky-400/60 rounded-full px-2 py-0.5 shadow-md">
-              <span className="text-[11px]">💎</span>
-              <span className="text-[11px] font-black text-white">62</span>
-              <div className="w-3 h-3 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] font-black cursor-pointer hover:scale-105 active:scale-95 shadow ml-0.5 leading-none">
-                +
-              </div>
-            </div>
-
-            {/* Coins */}
-            <div className="flex items-center gap-1 bg-[#061e47]/90 border border-amber-400/60 rounded-full px-2 py-0.5 shadow-md">
-              <span className="text-[11px]">🪙</span>
-              <span className="text-[11px] font-black text-white">8,350</span>
-              <div className="w-3 h-3 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] font-black cursor-pointer hover:scale-105 active:scale-95 shadow ml-0.5 leading-none">
-                +
-              </div>
-            </div>
-
-            {/* Audio toggle */}
-            <button
-              type="button"
-              onClick={onToggleSound}
-              aria-label="Toggle sound"
-              className="w-7 h-7 rounded-lg bg-slate-900/80 border border-amber-400/40 flex items-center justify-center text-amber-300 hover:text-amber-200 transition cursor-pointer"
-            >
-              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-rose-400" />}
-            </button>
-          </div>
-        </div>
-
-      {/* 3. Main Center Setup Content */}
-      <div className="relative z-10 flex-1 flex flex-col justify-center items-center px-3 max-w-sm mx-auto w-full my-auto">
-
-        {/* "Load Saved Games" Button (matching reference screenshot pill) */}
-        <div className="mb-1.5 text-center">
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playButtonClick();
-              setShowSavedGames(true);
-            }}
-            className="px-6 py-1 rounded-full bg-gradient-to-b from-[#1964d4] via-[#0f4bb5] to-[#0a358c] border-2 border-amber-300 text-amber-200 hover:text-white font-black text-xs uppercase tracking-wider shadow-[0_0_12px_rgba(245,158,11,0.4)] active:scale-95 transition cursor-pointer"
+    <SetupShell
+      title={minBots > 0 ? 'Vs Computer' : 'Players'}
+      onBack={onBack}
+      backLabel="Back"
+      soundEnabled={soundEnabled}
+      onToggleSound={onToggleSound}
+      footer={
+        <div className="flex justify-center">
+          <PrimaryButton
+            onClick={() => handleStartClassicGame(false)}
+            disabled={!isExactQuotaMet}
+            className="!h-10 px-8 !text-xs"
           >
-            Load Saved Games
-          </button>
+            <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            Play
+          </PrimaryButton>
+        </div>
+      }
+    >
+      {/* ---- Match: number of players + computer seats ---- */}
+      <GlassPanel className="p-3 flex flex-col gap-3">
+        <div>
+          <SectionHeader id="count-heading" title="Players" hint="How many are playing?" />
+          <Segmented
+            label="Number of players"
+            options={[2, 3, 4]}
+            value={playerCount}
+            onChange={handleSelectPlayerCount}
+            render={n => `${n}P`}
+          />
         </div>
 
-        {/* Title Bar with Robot Bot Counter */}
-        <div className="w-full flex items-center justify-between px-1 mb-1.5">
-          <h2 className="text-xs sm:text-sm font-black tracking-wide text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] uppercase">
-            CHOOSE COLOR AND NAME
-          </h2>
-
-          {/* Robot Bot Toggle Capsule */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={handleToggleBotPicker}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-sky-400/50 hover:border-amber-400 text-white shadow active:scale-95 transition cursor-pointer"
-              title="Configure computer bots"
-              aria-label="Configure computer bot players"
-            >
-              <Bot className="w-3.5 h-3.5 text-sky-400" />
-              <span className="text-[11px] font-black text-amber-300">
-                {botCount}/{playerCount}
-              </span>
-            </button>
-
-            {/* Mini Bot Count Picker Popover */}
-            {showBotPicker && (
-              <div className="absolute right-0 top-7 z-30 w-36 rounded-xl bg-slate-900 border-2 border-amber-400 p-2 shadow-2xl text-center">
-                <span className="text-[10px] font-black text-sky-200 block mb-1">
-                  AI Computer Bots:
-                </span>
-                <div className="flex items-center justify-center gap-1">
-                  {Array.from({ length: playerCount }, (_, i) => i).map(num => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleSelectBots(num)}
-                      className={`w-6 h-6 rounded-md text-xs font-black transition cursor-pointer ${
-                        botCount === num
-                          ? 'bg-amber-400 text-slate-950 font-black'
-                          : 'bg-slate-800 text-white hover:bg-slate-700'
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+        <div>
+          <SectionHeader
+            id="bots-heading"
+            title="Computer players"
+            hint={minBots > 0 ? 'At least one seat is the computer' : 'Seats played by the computer'}
+            action={<Bot className="w-4 h-4 text-[var(--ui-arcade-g1)]" aria-hidden="true" />}
+          />
+          <Segmented
+            label="Number of computer players"
+            options={botOptions}
+            value={Math.max(botCount, minBots)}
+            onChange={n => { soundEngine.playButtonClick(); handleSelectBots(n); }}
+          />
         </div>
+      </GlassPanel>
 
-        {/* ========================================================================= */}
-        {/* Main Card: 9-Color Token Palette & Player Rows                            */}
-        {/* ========================================================================= */}
-        <div className="w-full rounded-2xl bg-gradient-to-b from-[#0b3b8c]/95 via-[#072c6e]/95 to-[#041e52]/98 border-2 border-sky-500/40 p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-sm space-y-2">
-
-          {/* Status Alert Banner: Tells user exact selection quota */}
-          <div className="flex items-center justify-between text-xs px-0.5">
-            {isExactQuotaMet ? (
-              <span className="text-[10.5px] font-black text-emerald-300 flex items-center gap-1 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                <Check className="w-3 h-3 stroke-[3]" /> All {playerCount} Colors Selected
-              </span>
-            ) : (
-              <span className="text-[10.5px] font-black text-amber-300 flex items-center gap-1 bg-amber-400/15 px-2 py-0.5 rounded-full border border-amber-400/40 animate-pulse">
-                <AlertCircle className="w-3 h-3" /> Select {playerCount - selectedHexes.length} more color to Play
-              </span>
-            )}
-
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] font-bold text-sky-200">
-                Editing:
-              </span>
-              <span className="text-[10px] font-black text-amber-300 bg-amber-400/20 px-1.5 py-0.2 rounded border border-amber-400/40">
-                P{activePlayerSlot + 1}
-              </span>
+      {/* ---- Token colours ---- */}
+      <GlassPanel className="p-3">
+        <SectionHeader
+          id="colors-heading"
+          title="Token colours"
+          hint={`Choose ${playerCount} - editing Player ${activePlayerSlot + 1}`}
+          action={
+            <div className="flex items-center gap-1.5">
               {playerCount === 2 && selectedHexes.length === 2 && (
-                <button
-                  type="button"
-                  onClick={handleSwapPlayerColors}
-                  title="Swap P1 and P2 Colors"
-                  className="p-1 rounded bg-slate-900/80 text-amber-300 border border-sky-600/50 hover:bg-slate-800 transition cursor-pointer ml-1"
-                >
-                  <ArrowRightLeft className="w-3 h-3" />
-                </button>
+                <IconButton label="Swap Player 1 and Player 2 colours" onClick={handleSwapPlayerColors} className="!w-8 !h-8">
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                </IconButton>
               )}
+              <IconButton label="Shuffle colours" onClick={() => handleDiceRollPreview(activePlayerSlot)} className="!w-8 !h-8">
+                <Dices className={`w-4 h-4 ${rollingDiceIndex !== null ? 'animate-spin' : ''}`} />
+              </IconButton>
             </div>
-          </div>
+          }
+        />
 
-          {/* ========================================================================= */}
-          {/* THE 9-COLOR TOKEN SELECTION PALETTE (Displayed on Frontend)              */}
-          {/* ========================================================================= */}
-          <div
-            className="grid grid-cols-3 gap-1.5"
-            role="group"
-            aria-label="9 Colors Token Selection Palette"
-          >
-            {NINE_TOKEN_COLORS.map((opt) => {
-              const assignedIndex = selectedHexes.indexOf(opt.hex);
-              const isSelected = assignedIndex !== -1;
-              const isTargetSlot = isSelected && assignedIndex === activePlayerSlot;
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-labelledby="colors-heading">
+          {NINE_TOKEN_COLORS.map(opt => {
+            const assignedIndex = selectedHexes.indexOf(opt.hex);
+            const isSelected = assignedIndex !== -1;
+            const isTargetSlot = isSelected && assignedIndex === activePlayerSlot;
 
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleColorBoxClick(opt.hex)}
-                  aria-pressed={isSelected}
-                  aria-label={`${opt.name} (${opt.hex}) ${
-                    isSelected ? `- Assigned to Player ${assignedIndex + 1}` : '- Tap to select'
-                  }`}
-                  className={`group relative flex items-center gap-1.5 p-1.5 rounded-xl border-2 transition-all duration-150 cursor-pointer ${
-                    isSelected
-                      ? `bg-gradient-to-r ${opt.bgGrad} ${opt.borderColor} ${opt.glow} ${
-                          isTargetSlot ? 'ring-2 ring-amber-300 scale-[1.02]' : ''
-                        }`
-                      : 'bg-slate-900/70 border-slate-700/60 opacity-65 hover:opacity-100 hover:border-slate-400 hover:bg-slate-800/80'
-                  }`}
-                >
-                  {/* Left: Vector Token Graphic */}
-                  <div className="shrink-0 transition-transform group-hover:scale-105 active:scale-95">
-                    <TokenPreviewSVG
-                      customHex={opt.hex}
-                      tokenType={selectedToken}
-                      className="w-[22px] h-[26px]"
-                    />
-                  </div>
-
-                  {/* Middle: Color Name preview */}
-                  <div className="flex-1 flex flex-col justify-center text-left overflow-hidden">
-                    <span
-                      className={`text-[11px] font-black tracking-wide truncate ${
-                        isSelected ? opt.textColor : 'text-slate-200'
-                      }`}
-                    >
-                      {opt.name}
-                    </span>
-                  </div>
-
-                  {/* Right: Checkmark & Player Slot Tag */}
-                  <div className="shrink-0 flex flex-col items-center justify-center">
-                    {isSelected ? (
-                      <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 border border-white flex items-center justify-center text-white shadow-xs">
-                        <Check className="w-2 h-2 stroke-[3.5]" />
-                      </span>
-                    ) : (
-                      <span className="w-3 h-3 rounded-full border border-slate-500/80" />
-                    )}
-                    {isSelected && (
-                      <span className="text-[8px] font-black text-amber-200 leading-none mt-0.5">
-                        P{assignedIndex + 1}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* ========================================================================= */}
-          {/* Active Player Slots List (Showing assigned token color + name input)      */}
-          {/* ========================================================================= */}
-          <div className="space-y-1 pt-1.5 border-t border-sky-800/50">
-            {Array.from({ length: playerCount }).map((_, idx) => {
-              const assignedHex = selectedHexes[idx];
-              const colorOption = assignedHex
-                ? NINE_TOKEN_COLORS.find(c => c.hex.toLowerCase() === normalizeTokenHex(assignedHex))
-                : null;
-              const key = `p${idx + 1}`;
-              const isTargetSlot = activePlayerSlot === idx;
-              const isBot = idx >= (playerCount - botCount);
-
-              return (
-                <div
-                  key={idx}
-                  onClick={() => setActivePlayerSlot(idx)}
-                  className={`flex items-center gap-2 p-1.5 rounded-xl transition cursor-pointer ${
-                    isTargetSlot
-                      ? 'bg-sky-950/80 ring-1 ring-amber-400/90 shadow-md'
-                      : 'bg-slate-950/40 hover:bg-slate-900/60'
-                  }`}
-                >
-                  {/* Player Token Icon */}
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-                      colorOption ? colorOption.borderColor : 'border-dashed border-slate-600'
-                    } bg-slate-900/90 shadow-sm`}
-                    title={colorOption ? `${colorOption.name} Token` : 'No color selected'}
-                  >
-                    {assignedHex ? (
-                      <TokenPreviewSVG
-                        customHex={assignedHex}
-                        tokenType={selectedToken}
-                        className="w-[22px] h-[26px]"
-                      />
-                    ) : (
-                      <span className="text-xs text-amber-300 font-black">+</span>
-                    )}
-                  </div>
-
-                  {/* Player Name Dashed Input Box (Matching Reference Screenshot!) */}
-                  <div className="flex-1 relative">
-                    <input
-                      type="text"
-                      value={playerNames[key] ?? `Player ${idx + 1}`}
-                      onChange={(e) => handleNameChange(key, e.target.value)}
-                      maxLength={14}
-                      autoComplete="off"
-                      className="w-full px-2.5 py-0.5 rounded-lg bg-white border-2 border-dashed border-red-500/80 text-slate-900 font-extrabold text-xs shadow-inner outline-none focus:border-red-600 transition"
-                      placeholder={`Player ${idx + 1}`}
-                    />
-                    {isBot && (
-                      <span className="absolute right-2 top-1.5 text-[8.5px] font-black text-sky-900 bg-sky-200 px-1 rounded">
-                        BOT
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 3D Dice Preview Button */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDiceRollPreview(idx);
-                    }}
-                    aria-label={`Preview dice roll for Player ${idx + 1}`}
-                    className={`w-7 h-7 rounded-lg bg-white border border-slate-300 shadow-md flex items-center justify-center text-slate-900 text-sm font-black active:scale-90 transition cursor-pointer ${
-                      rollingDiceIndex === idx ? 'animate-spin' : ''
-                    }`}
-                  >
-                    🎲
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-
-        {/* ========================================================================= */}
-        {/* Player Count Selector: 2P, 3P, 4P (5P & 6P Strictly Removed as Requested) */}
-        {/* ========================================================================= */}
-        <div className="w-full flex items-center justify-between gap-2 mt-2 px-1" role="group" aria-label="Player Count">
-          {[2, 3, 4].map((num) => {
-            const isSelected = playerCount === num;
             return (
               <button
-                key={num}
+                key={opt.id}
                 type="button"
-                onClick={() => handleSelectPlayerCount(num)}
+                onClick={() => handleColorBoxClick(opt.hex)}
                 aria-pressed={isSelected}
-                className={`flex-1 py-1 rounded-full font-black text-xs sm:text-sm tracking-wider uppercase transition-all duration-150 cursor-pointer ${
-                  isSelected
-                    ? 'bg-gradient-to-b from-[#1b6ae0] to-[#0d44a1] text-white border-2 border-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.6)] scale-105'
-                    : 'bg-slate-950/70 text-sky-200/80 border border-sky-600/40 hover:border-amber-400/50 hover:text-white'
-                }`}
+                aria-label={`${opt.name}${isSelected ? `, Player ${assignedIndex + 1}` : ''}`}
+                className={`relative flex flex-col items-center justify-center gap-1 h-[5.25rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
+                  isSelected ? 'bg-white/15' : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
+                } ${isTargetSlot ? 'ring-2 ring-[var(--ui-arcade-g1)]' : ''}`}
+                style={isSelected ? { borderColor: opt.hex } : undefined}
               >
-                {num}P
+                <TokenPreviewSVG
+                  customHex={opt.hex}
+                  tokenType={selectedToken}
+                  className={`w-9 h-11 transition-opacity ${isSelected ? '' : 'opacity-80'}`}
+                />
+                <span className={`text-[11px] font-bold leading-none ${isSelected ? 'text-white' : 'text-white/70'}`}>
+                  {opt.name}
+                </span>
+                {isSelected && (
+                  <span
+                    className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[var(--ui-arcade-g2)] text-[9px] font-black leading-none text-[var(--text-dark)]"
+                    aria-hidden="true"
+                  >
+                    P{assignedIndex + 1}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* ========================================================================= */}
-        {/* Action Button: "Play"                                                     */}
-        {/* Strictly DISABLED if exact quota of colors is NOT selected!              */}
-        {/* ========================================================================= */}
-        <div className="w-full mt-3">
-          <button
-            type="button"
-            disabled={!isExactQuotaMet}
-            onClick={() => handleStartClassicGame(false)}
-            aria-disabled={!isExactQuotaMet}
-            className={`w-full py-2.5 rounded-2xl border-2 font-black text-sm tracking-wide transition flex items-center justify-center ${
-              isExactQuotaMet
-                ? 'bg-gradient-to-b from-[#1a66de] via-[#104db8] to-[#08307d] border-amber-300 hover:border-amber-200 text-white shadow-[0_0_15px_rgba(245,158,11,0.5)] hover:brightness-105 active:scale-98 cursor-pointer'
-                : 'bg-slate-800/80 border-slate-600/60 text-slate-500 opacity-50 cursor-not-allowed shadow-none'
-            }`}
-          >
-            Play
-          </button>
-        </div>
-
-      </div>
-
-      {/* 4. Bottom-Left Golden Curved Back Button (Matching Reference Screenshot) */}
-      <div className="relative z-20 pb-2.5 pl-3 pointer-events-auto">
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playButtonClick();
-            onBack();
-          }}
-          aria-label="Back to Mode Selection"
-          className="w-10 h-10 rounded-full bg-gradient-to-b from-[#0e489e] to-[#062456] border-2 border-amber-400 flex items-center justify-center text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.5)] hover:brightness-110 active:scale-95 transition cursor-pointer"
+        <p
+          role="status"
+          className={`mt-2.5 flex items-center gap-1.5 text-[11px] font-bold ${
+            isExactQuotaMet ? 'text-emerald-300' : 'text-[var(--ui-arcade-g1)]'
+          }`}
         >
-          <RotateCcw className="w-4.5 h-4.5 -rotate-90 stroke-[3]" />
-        </button>
-      </div>
+          {isExactQuotaMet ? (
+            <><Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" /> All {playerCount} colours chosen</>
+          ) : (
+            <><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> Pick {missing} more {missing === 1 ? 'colour' : 'colours'} to play</>
+          )}
+        </p>
+      </GlassPanel>
 
-      </div> {/* Closes mobile stage container */}
+      {/* ---- Player names ---- */}
+      <GlassPanel className="p-3">
+        <SectionHeader id="names-heading" title="Names" />
+        <div className="flex flex-col gap-1.5">
+          {Array.from({ length: playerCount }).map((_, idx) => {
+            const assignedHex = selectedHexes[idx];
+            const colorOption = colorOf(assignedHex);
+            const key = `p${idx + 1}`;
+            const isTargetSlot = activePlayerSlot === idx;
+            const isBot = idx >= (playerCount - botCount);
 
-      {/* 5. Load Saved Games Modal */}
-      <SavedGamesModal
-        isOpen={showSavedGames}
-        onClose={() => setShowSavedGames(false)}
-        onLoadGame={(game) => {
-          setShowSavedGames(false);
-          if (onLoadSavedGame) {
-            onLoadSavedGame(game);
-          } else {
-            onStartGame(game.players, game.rules);
-          }
-        }}
-      />
-    </div>
+            return (
+              <div
+                key={idx}
+                onClick={() => setActivePlayerSlot(idx)}
+                className={`flex items-center gap-2 p-1.5 rounded-xl border transition duration-150 cursor-pointer ${
+                  isTargetSlot ? 'border-[var(--ui-arcade-g2)] bg-white/10' : 'border-white/10 bg-white/5 hover:bg-white/10'
+                }`}
+              >
+                <span
+                  className="flex items-center justify-center w-12 h-12 shrink-0 rounded-lg border bg-slate-950/50"
+                  style={{ borderColor: colorOption ? colorOption.hex : undefined }}
+                  title={colorOption ? `${colorOption.name} token` : 'No colour chosen'}
+                >
+                  {assignedHex ? (
+                    <TokenPreviewSVG customHex={assignedHex} tokenType={selectedToken} className="w-8 h-10" />
+                  ) : (
+                    <span className="text-xs font-black text-white/50" aria-hidden="true">+</span>
+                  )}
+                </span>
+
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type="text"
+                    value={playerNames[key] ?? `Player ${idx + 1}`}
+                    onChange={e => handleNameChange(key, e.target.value)}
+                    onFocus={() => setActivePlayerSlot(idx)}
+                    maxLength={14}
+                    autoComplete="off"
+                    aria-label={`Player ${idx + 1} name`}
+                    placeholder={`Player ${idx + 1}`}
+                    className={`w-full h-11 px-2.5 ${isBot ? 'pr-11' : ''} rounded-lg border border-white/15 bg-slate-950/50 text-[13px] font-bold text-white placeholder:text-white/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
+                  />
+                  {isBot && (
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-sky-400/20 text-[9px] font-black tracking-wide text-sky-200 pointer-events-none">
+                      BOT
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </GlassPanel>
+    </SetupShell>
   );
 };

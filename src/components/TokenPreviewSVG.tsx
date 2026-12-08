@@ -141,6 +141,8 @@ const LEGACY_TOKEN_HEX_ALIASES: Record<string, string> = {
   '#777777ff': '#c0c0c0',
   '#008000': '#78f62f', // previous Green
   '#3b3c36': '#00ffff', // previous Black -> Cyan
+  'var(--seat-red)': '#ff0000', // seat colours saved as CSS variables resolve to the palette value
+  'var(--seat-purple)': '#af27d7',
 };
 
 /** Map a possibly-legacy hex to the current palette value (lower-cased); unknown values are returned lower-cased. */

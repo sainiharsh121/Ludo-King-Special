@@ -1,37 +1,71 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BoardTheme } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
-import { 
-  Volume2, 
-  VolumeX, 
-  Sparkles, 
-  Lock, 
-  X
-} from 'lucide-react';
+import { formatCoins } from '../utils/coins';
+import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
+import { Volume2, VolumeX, Sparkles, X, House } from 'lucide-react';
 
 interface HomeScreenProps {
   onStartPassNPlay: () => void;
-  onStartVsComputer?: () => void;
-  onStartQuickMode?: () => void;
-  onStartTeamUp?: () => void;
+  onStartVsComputer: () => void;
+  onOpenSettings: () => void;
+  /** true while the Settings window is open; the profile is re-read when it closes */
+  settingsOpen: boolean;
+  coins: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
-  currentTheme?: BoardTheme;
-  onSelectTheme?: (theme: BoardTheme) => void;
-  onOpenSettings: () => void;
   onShowSplash?: () => void;
 }
 
+/** Card pictures (public/). Swap the files to change the look of a card. */
+const PASS_N_PLAY_IMAGE = '/card_pass_n_play.png';
+const SNAKES_LADDERS_IMAGE = '/card_snakes_ladders.png';
+const VS_COMPUTER_IMAGE = '/card_vs_computer.png';
+
+/** Round gold-ringed profile badge: the player's photo, or their emoji avatar. */
+const ProfileBadge: React.FC<{ profile: AdminProfile }> = ({ profile }) => (
+  <span
+    className="relative flex items-center justify-center w-11 h-11 shrink-0 rounded-full p-[3px] shadow-[0_3px_8px_rgba(0,0,0,0.55)]"
+    style={{ backgroundImage: 'linear-gradient(145deg, var(--ui-arcade-g1), var(--ui-arcade-g2) 55%, var(--ui-arcade-g4))' }}
+  >
+    <span
+      className="flex items-center justify-center w-full h-full rounded-full overflow-hidden text-[22px] leading-none"
+      style={{ backgroundImage: 'linear-gradient(160deg, var(--ui-arcade-stage-1), var(--ui-arcade-stage-3))' }}
+    >
+      {profile.photo ? (
+        <img src={profile.photo} alt="" draggable={false} className="w-full h-full object-cover" />
+      ) : (
+        <span aria-hidden="true">{profile.avatar}</span>
+      )}
+    </span>
+  </span>
+);
+
+/** Gold coin drawn in SVG (no image file needed). */
+const CoinIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <circle cx="16" cy="16" r="14.5" fill="var(--ui-arcade-g3)" stroke="var(--ui-arcade-g4)" strokeWidth="1.5" />
+    <circle cx="16" cy="16" r="11" fill="var(--ui-arcade-g2)" />
+    <circle cx="16" cy="16" r="11" fill="none" stroke="var(--ui-arcade-g1)" strokeWidth="1.5" />
+    <path d="M16 9.5l2 4.2 4.6.6-3.4 3.1.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.4-3.1 4.6-.6z" fill="var(--ui-arcade-g1)" />
+  </svg>
+);
+
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStartPassNPlay,
+  onStartVsComputer,
+  onOpenSettings,
+  settingsOpen,
+  coins,
   soundEnabled,
   onToggleSound,
-  onOpenSettings,
   onShowSplash,
 }) => {
-  // In-app toast notification for locked modes
+  const [profile, setProfile] = useState<AdminProfile>(() => loadAdminProfile());
+  useEffect(() => {
+    if (!settingsOpen) setProfile(loadAdminProfile());
+  }, [settingsOpen]);
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [toastIsLock, setToastIsLock] = useState<boolean>(true);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearToastTimer = () => {
@@ -41,352 +75,191 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   };
 
-  const scheduleToastDismiss = () => {
+  const showToast = (message: string) => {
     clearToastTimer();
-    toastTimeoutRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, 3200);
-  };
-
-  const showInfoToast = (message: string) => {
-    setToastIsLock(false);
     setToastMessage(message);
-    scheduleToastDismiss();
+    toastTimeoutRef.current = setTimeout(() => setToastMessage(null), 3200);
   };
 
-  const showLockedToast = (modeName: string) => {
-    soundEngine.playNoMoveSound();
-    setToastIsLock(true);
-    setToastMessage(`🔒 ${modeName} is locked! Only PASS N PLAY is enabled for this edition.`);
-    scheduleToastDismiss();
-  };
-
-  // WCAG 2.1 AA (1.4.13 Content on Hover or Focus): Escape key dismisses toast
+  // WCAG 1.4.13: Escape dismisses the toast
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && toastMessage) {
         setToastMessage(null);
         clearToastTimer();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', onKeyDown);
       clearToastTimer();
     };
   }, [toastMessage]);
 
-  const handlePassNPlayClick = () => {
+  const click = (action: () => void) => () => {
     soundEngine.playButtonClick();
-    onStartPassNPlay();
+    action();
   };
 
   return (
-    <div className="relative w-full h-full select-none overflow-hidden flex items-center justify-center font-['Nunito',sans-serif] bg-[var(--ui-lobby-bg)]">
-      
-      {/* 
-        WCAG 2.1 AA Responsive Lobby Stage:
-        Locker container enforces the exact native 469:1024 aspect ratio of page2_reference.jpg.
-        Scales responsively across all displays, screen orientations (1.3.4), and reflow/zoom (1.4.10)
-        so that background card graphics and interactive hotspots remain 100% aligned with zero drift.
-      */}
-      <div 
-        className="relative mx-auto h-full max-h-full max-w-full overflow-hidden flex items-center justify-center shadow-2xl"
-        style={{
-          aspectRatio: '469 / 1024',
-          maxHeight: '100%',
-          maxWidth: '100%',
-        }}
-      >
-        {/* 1. Authentic Page 2 Reference Graphic (Locked 1:1 to aspect-ratio container) */}
-        <img
-          src="/page2_lobby_clean.jpg"
-          alt="Ludo Main Lobby"
-          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
-        />
+    <div
+      className="relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] bg-[var(--ui-lobby-bg)] animate-in fade-in duration-500"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+    >
+      {/* Background: dark Ludo-board pattern */}
+      <img
+        src="/app_bg.jpg"
+        alt=""
+        draggable={false}
+        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+      />
+      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-950/70 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-slate-950/80 to-transparent pointer-events-none" />
 
-        {/* 1b. Ludo sticker (replaces the old baked-in "Ludo King" logo; 1100:736 cut-out, centred above the mode cards) */}
+      {/* ============================ HEADER ============================ */}
+      <header className="relative z-20 flex items-center gap-2 px-3 pt-3">
+        {/* Profile (opens Settings, where the name / picture are changed) */}
+        <button
+          type="button"
+          onClick={click(onOpenSettings)}
+          className="flex items-center gap-2 min-w-0 pr-3 rounded-full cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          style={{ backgroundColor: 'rgba(7, 18, 45, 0.72)' }}
+          title="Profile"
+          aria-label={`Profile: ${profile.name}`}
+        >
+          <ProfileBadge profile={profile} />
+          <span className="truncate text-[13px] font-extrabold text-[var(--text-light)]">{profile.name}</span>
+        </button>
+
+        <div className="flex-1" />
+
+        {/* Coins */}
+        <div
+          className="flex items-center gap-1.5 h-9 pl-1.5 pr-3.5 rounded-full border-2 border-[var(--ui-arcade-g2)]"
+          style={{ backgroundColor: 'rgba(7, 18, 45, 0.82)' }}
+          role="status"
+          aria-label={`Coins: ${formatCoins(coins)}`}
+        >
+          <CoinIcon className="w-6 h-6 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
+          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums text-[var(--text-light)]">
+            {formatCoins(coins)}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={click(onToggleSound)}
+          className="p-2 rounded-full border border-slate-600/80 text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
+          style={{ backgroundColor: 'rgba(7, 18, 45, 0.82)' }}
+          title="Toggle Sound"
+          aria-label="Toggle Sound"
+        >
+          {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-rose-400" />}
+        </button>
+
+        {onShowSplash && (
+          <button
+            type="button"
+            onClick={click(onShowSplash)}
+            className="p-2 rounded-full border border-amber-400/60 text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
+            style={{ backgroundColor: 'rgba(7, 18, 45, 0.82)' }}
+            title="Preview Page 1 (Splash Screen)"
+            aria-label="Preview Page 1"
+          >
+            <Sparkles className="w-4 h-4" />
+          </button>
+        )}
+      </header>
+
+      {/* ============================ LOGO + MODES (centred on the screen) ============================ */}
+      <div className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center gap-7 px-4">
         <img
           src="/ludo_sticker_cutout.png"
           alt="Ludo"
           draggable={false}
-          className="absolute z-10 pointer-events-none select-none drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
-          style={{
-            left: '14%',
-            top: '18.4%',
-            width: '72%',
-            aspectRatio: '1100 / 736',
-          }}
+          className="w-[62%] max-h-[26%] object-contain select-none pointer-events-none drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
+          style={{ aspectRatio: '1100 / 736' }}
         />
 
-        {/* 2. Top Quick Toolbar (Discreet floating overlays for sound & intro preview) */}
-        <div className="absolute top-2 right-2 z-40 flex items-center gap-1.5 pointer-events-auto">
-          {/* Sound Toggle */}
+        {/* 2 x 2 matrix of small icon tiles: row 1 = Pass N Play + Snakes & Ladders, row 2 = Vs Computer */}
+        <main className="relative z-20 grid grid-cols-2 gap-x-6 gap-y-4 w-[52%] max-w-[13rem]">
+          {/* PASS N PLAY */}
           <button
             type="button"
-            onClick={() => {
-              soundEngine.playButtonClick();
-              onToggleSound();
-            }}
-            className="p-1.5 rounded-full bg-slate-900/80 border border-slate-700/80 text-amber-300 hover:text-white transition shadow backdrop-blur-md cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
-            title="Toggle Sound"
-            aria-label="Toggle Sound"
+            onClick={click(onStartPassNPlay)}
+            className="relative flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-2xl"
+            aria-label="Play Pass and Play"
           >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-rose-400" />}
+            <img
+              src={PASS_N_PLAY_IMAGE}
+              alt=""
+              draggable={false}
+              className="w-full aspect-square rounded-[22%] select-none golden-pulse-glow drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
+            />
+            <span className="text-[11px] leading-tight font-black tracking-wide text-[var(--text-light)] text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              PASS N PLAY
+            </span>
           </button>
 
-          {/* Page 1 Replay Intro Button */}
-          {onShowSplash && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playButtonClick();
-                onShowSplash();
-              }}
-              className="p-1.5 rounded-full bg-slate-900/80 border border-amber-400/60 text-amber-300 hover:text-white transition shadow backdrop-blur-md cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
-              title="Preview Page 1 (Splash Screen)"
-              aria-label="Preview Page 1"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            </button>
-          )}
-        </div>
-
-        {/* 4. Locked Game Mode Hotspots (Row 1: Online, Team Up, Friends) */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Online Multiplayer')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Online Multiplayer');
-            }
-          }}
-          title="ONLINE (Locked in this edition)"
-          aria-label="Online Multiplayer Mode (Locked)"
-          className="absolute z-20 cursor-pointer rounded-xl hover:bg-amber-400/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '11.3%',
-            top: '42.5%',
-            width: '22.0%',
-            height: '8.5%',
-          }}
-        />
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Team Up Mode')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Team Up Mode');
-            }
-          }}
-          title="TEAM UP (Locked in this edition)"
-          aria-label="Team Up Mode (Locked)"
-          className="absolute z-20 cursor-pointer rounded-xl hover:bg-amber-400/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '37.0%',
-            top: '41.8%',
-            width: '25.8%',
-            height: '9.5%',
-          }}
-        />
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Play with Friends')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Play with Friends');
-            }
-          }}
-          title="FRIENDS (Locked in this edition)"
-          aria-label="Play with Friends Mode (Locked)"
-          className="absolute z-20 cursor-pointer rounded-xl hover:bg-amber-400/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '63.5%',
-            top: '42.2%',
-            width: '26.5%',
-            height: '9.2%',
-          }}
-        />
-
-        {/* 5. Row 2 Left: Computer Mode Hotspot (Locked) */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Vs Computer')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Vs Computer');
-            }
-          }}
-          title="VS COMPUTER (Locked in this edition)"
-          aria-label="Vs Computer Mode (Locked)"
-          className="absolute z-20 cursor-pointer rounded-2xl hover:bg-amber-400/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '20.8%',
-            top: '55.0%',
-            width: '26.6%',
-            height: '9.2%',
-          }}
-        />
-
-        {/* ========================================================================= */}
-        {/* 6. PRIMARY ACTIVE HOTSPOT: PASS N PLAY (THE ONLY CLICKABLE GAME MODE!)    */}
-        {/* ========================================================================= */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handlePassNPlayClick}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handlePassNPlayClick();
-            }
-          }}
-          title="Tap to Play Pass & Play with Friends!"
-          aria-label="Play Pass and Play with Friends"
-          className="absolute z-30 cursor-pointer rounded-2xl transition-all duration-200 active:scale-95 group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
-          style={{
-            left: '52.8%',
-            top: '55.0%',
-            width: '26.6%',
-            height: '9.2%',
-          }}
-        >
-          {/* Animated Golden Pulse Ring Glow precisely enclosing the Pass & Play card (WCAG 1.4.11 contrast >= 3:1) */}
-          <div className="absolute inset-0 rounded-2xl ring-2 sm:ring-4 ring-amber-400 golden-pulse-glow group-hover:ring-amber-300 transition" />
-
-          {/* Shimmer Light Reflection Sweep */}
-          <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
-          </div>
-
-          {/* Bouncing Callout Badge: "PLAY NOW ✨" */}
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-rose-500 via-amber-500 to-rose-500 text-white font-black text-[9px] sm:text-[10px] tracking-wide shadow-xl border border-amber-200 animate-bounce whitespace-nowrap pointer-events-none z-40">
-            <Sparkles className="w-2.5 h-2.5 text-yellow-200" />
-            <span>PLAY NOW</span>
-          </div>
-        </div>
-
-        {/* 7. Row 3 Locked Modes (Dice Cup, Tournament, Snakes & Ladders) */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('7 Up Down Mini Game')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('7 Up Down Mini Game');
-            }
-          }}
-          title="Dice Cup (Locked)"
-          aria-label="Dice Cup 7 Up Down Mini Game (Locked)"
-          className="absolute z-20 cursor-pointer rounded-2xl hover:bg-amber-400/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '12.8%',
-            top: '69.8%',
-            width: '14.0%',
-            height: '6.2%',
-          }}
-        />
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Tournament Mode')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Tournament Mode');
-            }
-          }}
-          title="Tournament (Locked)"
-          aria-label="Tournament Mode (Locked)"
-          className="absolute z-20 cursor-pointer rounded-2xl hover:bg-amber-400/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '36.5%',
-            top: '68.2%',
-            width: '27.0%',
-            height: '7.8%',
-          }}
-        />
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => showLockedToast('Snakes & Ladders')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              showLockedToast('Snakes & Ladders');
-            }
-          }}
-          title="Snakes & Ladders (Locked)"
-          aria-label="Snakes and Ladders Game (Locked)"
-          className="absolute z-20 cursor-pointer rounded-2xl hover:bg-amber-400/10 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{
-            left: '74.0%',
-            top: '69.8%',
-            width: '14.0%',
-            height: '6.2%',
-          }}
-        />
-
-        {/* 8. Bottom Navigation Dock: HOME (baked into the image) + new CHAT tab */}
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playButtonClick();
-            showInfoToast('💬 Chat is coming soon!');
-          }}
-          title="Chat"
-          aria-label="Chat"
-          className="absolute z-20 cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 hover:bg-white/5"
-          style={{
-            left: '24.5%',
-            top: '92.7%',
-            width: '18%',
-            height: '7.3%',
-          }}
-        >
-          <svg viewBox="0 0 40 34" className="w-9 h-8 drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]" aria-hidden="true">
-            <path d="M6 3h22a5 5 0 0 1 5 5v11a5 5 0 0 1-5 5H17l-7 6v-6H6a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="var(--ui-arcade-g1)" stroke="var(--ui-arcade-g4)" strokeWidth="1.6" strokeLinejoin="round" />
-            <circle cx="11" cy="13.5" r="2.3" fill="var(--ui-arcade-g3)" />
-            <circle cx="17" cy="13.5" r="2.3" fill="var(--ui-arcade-g3)" />
-            <circle cx="23" cy="13.5" r="2.3" fill="var(--ui-arcade-g3)" />
-          </svg>
-          <span
-            className="text-[12px] leading-none font-extrabold tracking-wide text-white uppercase"
-            style={{ textShadow: '0 1px 2px rgba(0,0,0,0.7)' }}
+          {/* SNAKES & LADDERS: coming soon */}
+          <button
+            type="button"
+            onClick={click(() => showToast('🐍 Snakes & Ladders is coming soon!'))}
+            className="relative flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-2xl"
+            aria-label="Snakes and Ladders (coming soon)"
           >
-            Chat
-          </span>
-        </button>
+            <img
+              src={SNAKES_LADDERS_IMAGE}
+              alt=""
+              draggable={false}
+              className="w-full aspect-square rounded-[22%] select-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
+            />
+            <span className="text-[11px] leading-tight font-black tracking-wide text-[var(--text-light)] text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              SNAKES &amp; LADDERS
+            </span>
+          </button>
 
-        {/* 8b. Settings dock tab (the original header cog icon, icon only), right next to CHAT */}
+          {/* VS COMPUTER: same size, centred under the two tiles above */}
+          <button
+            type="button"
+            onClick={click(onStartVsComputer)}
+            className="relative col-span-2 justify-self-center w-[calc(50%-0.75rem)] flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-2xl"
+            aria-label="Play against the computer"
+          >
+            <img
+              src={VS_COMPUTER_IMAGE}
+              alt=""
+              draggable={false}
+              className="w-full aspect-square rounded-[22%] select-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
+            />
+            <span className="text-[11px] leading-tight font-black tracking-wide text-[var(--text-light)] text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              VS COMPUTER
+            </span>
+          </button>
+        </main>
+      </div>
+
+      {/* ============================ DOCK ============================ */}
+      <nav
+        className="relative z-20 flex items-stretch h-16 border-t-2 border-[var(--ui-arcade-g2)]"
+        style={{ backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-stage-2), var(--ui-arcade-stage-3))' }}
+        aria-label="Main navigation"
+      >
+        <div
+          className="flex flex-col items-center justify-center gap-0.5 w-24 text-[var(--ui-arcade-g1)]"
+          style={{ backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-stage-1), var(--ui-arcade-stage-2))' }}
+          aria-current="page"
+        >
+          <House className="w-6 h-6" />
+          <span className="text-[11px] leading-none font-extrabold tracking-wide uppercase">Home</span>
+        </div>
+
         <button
           type="button"
-          onClick={() => {
-            soundEngine.playButtonClick();
-            onOpenSettings();
-          }}
+          onClick={click(onOpenSettings)}
           title="Settings & Custom Game Rules"
           aria-label="Settings and Custom Game Rules"
-          className="absolute z-20 cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 hover:bg-white/5"
-          style={{
-            left: '43.5%',
-            top: '92.7%',
-            width: '18%',
-            height: '7.3%',
-          }}
+          className="flex items-center justify-center w-24 cursor-pointer active:scale-95 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
         >
           <img
             src="/settings_icon.png"
@@ -395,36 +268,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="w-8 h-auto select-none pointer-events-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]"
           />
         </button>
+      </nav>
 
-        {/* 9. Floating Toast Notification Banner (WCAG 1.4.13: Hoverable, Dismissible, Persistent) */}
-        {toastMessage && (
-          <div 
-            className="absolute bottom-20 inset-x-3 sm:inset-x-6 z-50 flex items-center justify-center animate-in fade-in slide-in-from-bottom-3 duration-200"
-            onMouseEnter={clearToastTimer}
-            onMouseLeave={scheduleToastDismiss}
-            role="status"
-            aria-live="polite"
-          >
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-950/95 border-2 border-amber-400/80 text-amber-200 text-xs sm:text-sm font-bold shadow-2xl backdrop-blur-md">
-              {toastIsLock && <Lock className="w-4 h-4 text-amber-400 shrink-0" />}
-              <span className="flex-1 drop-shadow">{toastMessage}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setToastMessage(null);
-                  clearToastTimer();
-                }}
-                className="p-1 rounded-full text-slate-400 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
-                aria-label="Dismiss message"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+      {/* Toast */}
+      {toastMessage && (
+        <div
+          className="absolute bottom-24 inset-x-3 z-50 flex items-center justify-center animate-in fade-in slide-in-from-bottom-3 duration-200"
+          onMouseEnter={clearToastTimer}
+          onMouseLeave={() => {
+            clearToastTimer();
+            toastTimeoutRef.current = setTimeout(() => setToastMessage(null), 3200);
+          }}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-950/95 border-2 border-amber-400/80 text-amber-200 text-sm font-bold shadow-2xl backdrop-blur-md">
+            <span className="flex-1 drop-shadow">{toastMessage}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setToastMessage(null);
+                clearToastTimer();
+              }}
+              className="p-1 rounded-full text-slate-400 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
+              aria-label="Dismiss message"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-        )}
-
-      </div>
-
+        </div>
+      )}
     </div>
   );
 };
