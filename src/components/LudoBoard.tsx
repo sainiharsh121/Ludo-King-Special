@@ -5,7 +5,7 @@ import {
   GLOBAL_TRACK,
 } from '../utils/boardCoordinates';
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap, Crown, Lock, Unlock } from 'lucide-react';
-import { TokenPreviewSVG, getCanonicalFamily } from './TokenPreviewSVG';
+import { TokenPreviewSVG, getCanonicalFamily, getTokenBoardLiftPx } from './TokenPreviewSVG';
 
 interface LudoBoardProps {
   players: Player[];
@@ -247,6 +247,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
             className={`relative flex items-center justify-center -translate-y-[2px] sm:-translate-y-[2.5px] ${
               isLegal ? 'pawn-movable' : ''
             }`}
+            style={{ top: -getTokenBoardLiftPx(config.player?.tokenId || selectedTokenId, 'yard') }}
           >
             <TokenPreviewSVG
               tokenType={config.player?.tokenId || selectedTokenId || 'pin'}
@@ -898,7 +899,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                   style={{
                     left: `${leftPercent}%`,
                     top: `${topPercent}%`,
-                    transform: `translate(-50%, -58%) translate(${offset.x}px, ${offset.y}px) scale(${offset.scale})`,
+                    transform: `translate(-50%, -58%) translate(${offset.x}px, ${offset.y - getTokenBoardLiftPx(player.tokenId || selectedTokenId, 'track')}px) scale(${offset.scale})`,
                     zIndex: isLegal ? 45 : 20 + itemIdx,
                   }}
                   className="absolute pointer-events-auto"
@@ -960,7 +961,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                 style={{
                   left: `${((animatingPawn.coord.col + 0.5) / 15) * 100}%`,
                   top: `${((animatingPawn.coord.row + 0.5) / 15) * 100}%`,
-                  transform: 'translate(-50%, -58%)',
+                  transform: `translate(-50%, -58%) translateY(${-getTokenBoardLiftPx(animPlayer?.tokenId || selectedTokenId, 'track')}px)`,
                   zIndex: 60,
                   transition: animatingPawn.isRewinding
                     ? 'left 40ms linear, top 40ms linear'

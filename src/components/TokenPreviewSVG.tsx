@@ -238,6 +238,15 @@ export const COLOR_CONFIG_PALETTE: Record<PlayerColor, {
   },
 };
 
+/**
+ * The hammer has no pedestal ring, so its handle ends lower than the pin's ring does and would hang below the board cell
+ * (or the yard socket). On the board it is lifted by these many px so its base sits inside the box (it may rise slightly above).
+ */
+export const getTokenBoardLiftPx = (tokenId: TokenId | undefined, where: 'track' | 'yard'): number => {
+  if (tokenId !== 'hammer') return 0;
+  return where === 'track' ? 4 : 7;
+};
+
 /** Duration (ms) of one full turn of the pin token's pedestal ring while it is the owner's turn. */
 export const PIN_RING_SPIN_MS = 2400;
 
