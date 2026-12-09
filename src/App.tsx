@@ -23,9 +23,14 @@ import { PassNPlaySetupScreen } from './components/PassNPlaySetupScreen';
 import { PassNPlayClassicSetupScreen } from './components/PassNPlayClassicSetupScreen';
 import { PassNPlayTeamUpSetupScreen } from './components/PassNPlayTeamUpSetupScreen';
 import { TeamUpTaskSelectionScreen } from './components/TeamUpTaskSelectionScreen';
+import { SnakePage1Screen } from './components/SnakePage1Screen';
+import { SnakePage2Screen } from './components/SnakePage2Screen';
+import { SnakeGameScreen } from './components/SnakeGameScreen';
 import { MobileFrame } from './components/MobileFrame';
 import { soundEngine } from './utils/soundEngine';
 import { useCoins } from './utils/useCoins';
+import { App as CapacitorApp } from '@capacitor/app';
+import { useNativeNavigation, BackAction } from './utils/nativeNavigation';
 import confetti from 'canvas-confetti';
 import { 
   getLegalPawns, 
@@ -148,6 +153,15 @@ export const getInitialScreen = (): AppScreen => {
     // 1. Check URL Hash first (e.g. #pass-classic, #pass-team, #pass-n-play, #home, #game, #splash)
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.toLowerCase();
+      if (hash.includes('snake_game')) {
+        return 'SNAKE_GAME';
+      }
+      if (hash.includes('snake_page_2')) {
+        return 'SNAKE_PAGE_2';
+      }
+      if (hash.includes('snake')) {
+        return 'SNAKE_PAGE_1';
+      }
       if (hash.includes('pass-classic') || hash.includes('classic-setup')) {
         return 'PASS_N_PLAY_CLASSIC_SETUP';
       }
@@ -180,6 +194,9 @@ export const getInitialScreen = (): AppScreen => {
       'PASS_N_PLAY_CLASSIC_SETUP', 
       'PASS_N_PLAY_TEAM_UP_SETUP', 
       'TEAM_UP_TASK_SELECTION',
+      'SNAKE_PAGE_1',
+      'SNAKE_PAGE_2',
+      'SNAKE_GAME',
       'GAME'
     ].includes(saved)) {
       return saved;
@@ -268,6 +285,9 @@ export const App: React.FC = () => {
         PASS_N_PLAY_CLASSIC_SETUP: 'pass-classic',
         PASS_N_PLAY_TEAM_UP_SETUP: 'pass-team-up',
         TEAM_UP_TASK_SELECTION: 'task-selection',
+        SNAKE_PAGE_1: 'snake_page_1',
+        SNAKE_PAGE_2: 'snake_page_2',
+        SNAKE_GAME: 'snake_game',
         GAME: 'game',
       };
       window.history.replaceState(null, '', `#${hashName[currentScreen]}`);
@@ -278,7 +298,13 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.toLowerCase();
-      if (hash.includes('pass-classic') || hash.includes('classic-setup')) {
+      if (hash.includes('snake_game')) {
+        setCurrentScreen('SNAKE_GAME');
+      } else if (hash.includes('snake_page_2')) {
+        setCurrentScreen('SNAKE_PAGE_2');
+      } else if (hash.includes('snake')) {
+        setCurrentScreen('SNAKE_PAGE_1');
+      } else if (hash.includes('pass-classic') || hash.includes('classic-setup')) {
         setCurrentScreen('PASS_N_PLAY_CLASSIC_SETUP');
       } else if (hash.includes('pass-team') || hash.includes('team-up-setup') || hash.includes('teamup') || hash.includes('team-up')) {
         setCurrentScreen('PASS_N_PLAY_TEAM_UP_SETUP');
@@ -386,8 +412,6 @@ export const App: React.FC = () => {
   const lastJumpRelocationRef = useRef<number>(Date.now());
 
   // Track match moves and rolls without a six for dynamic mid-match 6 boost
-  const matchRollsCountRef = useRef<number>(0);
-  const rollsWithoutSixRef = useRef<number>(0);
 
   // Unified Hazard Tick: checks respawns & wall-clock periodic relocations without turn interruptions
   useEffect(() => {
@@ -498,6 +522,7 @@ export const App: React.FC = () => {
   const [isGameOverOpen, setIsGameOverOpen] = useState<boolean>(false);
   const [isGameMenuOpen, setIsGameMenuOpen] = useState<boolean>(false);
   const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
+  const [isExitAppConfirmOpen, setIsExitAppConfirmOpen] = useState<boolean>(false);
   const [isExitPlayerOpen, setIsExitPlayerOpen] = useState<boolean>(false);
   const [winningTeam, setWinningTeam] = useState<number | null>(initialMatch?.winningTeam ?? null);
 
@@ -1023,34 +1048,13 @@ export const App: React.FC = () => {
       return;
     }
 
-    matchRollsCountRef.current += 1;
-
-    // Requirement 2: If player already rolled 2 consecutive sixes, 3rd six is strictly forbidden; roll 1..5!
+    // Fair dice: every face 1..6 has exactly 1/6 probability (no boost).
+    // Only rule applied: a 3rd consecutive six is forbidden, so roll 1..5 in that case.
     let roll: number;
     if (activePlayer.consecutiveSixes >= 2) {
       roll = Math.floor(Math.random() * 5) + 1; // 1..5 strictly guaranteed
-    } else if (activePlayer.consecutiveSixes === 1) {
-      // Second consecutive six uses unboosted baseline probability
-      roll = appRng.d6(0);
     } else {
-      // Dynamic single 6 probability boost mid-match every few moves to accelerate gameplay & maintain engagement
-      const rollsWithoutSix = rollsWithoutSixRef.current;
-      const isPeriodicBoostMove = matchRollsCountRef.current % 3 === 0;
-
-      let boostSix = 0.05; // Base gentle boost
-      if (rollsWithoutSix >= 3 || isPeriodicBoostMove) {
-        boostSix = 0.18; // Strong boost (~34.7% chance = roughly 1 in 3 chance)
-      } else if (rollsWithoutSix >= 2) {
-        boostSix = 0.12; // Moderate boost (~28.7% chance)
-      }
-
-      roll = appRng.d6(boostSix);
-    }
-
-    if (roll === 6) {
-      rollsWithoutSixRef.current = 0;
-    } else {
-      rollsWithoutSixRef.current += 1;
+      roll = appRng.d6(); // exact 1/6 per face
     }
 
     setDiceValue(roll);
@@ -1205,8 +1209,6 @@ export const App: React.FC = () => {
     applyFreshHazards(rules);
     lastFreezeRelocationRef.current = Date.now();
     lastJumpRelocationRef.current = Date.now();
-    matchRollsCountRef.current = 0;
-    rollsWithoutSixRef.current = 0;
     setWinningTeam(null);
     setIsGameOverOpen(false);
     setNotification('Rematch Started! Tap dice to roll.');
@@ -1239,8 +1241,6 @@ export const App: React.FC = () => {
     const freshHazards = applyFreshHazards(effectiveRules);
     lastFreezeRelocationRef.current = Date.now();
     lastJumpRelocationRef.current = Date.now();
-    matchRollsCountRef.current = 0;
-    rollsWithoutSixRef.current = 0;
     setNotification(
       newRules.oneTokenOut
         ? '1 Token Out Active! Tap glowing dice to roll.'
@@ -1301,8 +1301,6 @@ export const App: React.FC = () => {
     setJumpIconRespawnTimes(savedGame.jumpIconRespawnTimes || (savedGame.jumpIconRespawnTime !== null && savedGame.jumpIconRespawnTime !== undefined ? [savedGame.jumpIconRespawnTime] : []));
     lastFreezeRelocationRef.current = Date.now();
     lastJumpRelocationRef.current = Date.now();
-    matchRollsCountRef.current = 0;
-    rollsWithoutSixRef.current = 0;
     setNotification(`Resumed: ${savedGame.title}`);
     setIsSetupOpen(false);
     setIsGameOverOpen(false);
@@ -1335,6 +1333,62 @@ export const App: React.FC = () => {
     soundEngine.playButtonClick();
     setIsExitConfirmOpen(false);
   };
+
+  const getNavigationState = useCallback(() => ({
+    currentScreen,
+    gameMode,
+    isGameMenuOpen,
+    isExitPlayerOpen,
+    isExitMatchConfirmOpen: isExitConfirmOpen,
+    isExitAppConfirmOpen,
+    isSettingsOpen: isSetupOpen,
+    isGameOverOpen
+  }), [currentScreen, gameMode, isGameMenuOpen, isExitPlayerOpen, isExitConfirmOpen, isExitAppConfirmOpen, isSetupOpen, isGameOverOpen]);
+
+  const dispatchBackAction = useCallback((action: BackAction) => {
+    switch (action.type) {
+      case 'CLOSE_TOP_MODAL':
+        if (isSetupOpen) setIsSetupOpen(false);
+        else if (isExitPlayerOpen) setIsExitPlayerOpen(false);
+        else if (isGameMenuOpen) setIsGameMenuOpen(false);
+        break;
+      case 'OPEN_EXIT_MATCH_CONFIRM':
+        setIsExitConfirmOpen(true);
+        break;
+      case 'CLOSE_EXIT_MATCH_CONFIRM':
+        setIsExitConfirmOpen(false);
+        break;
+      case 'LEAVE_GAME_OVER':
+        setIsGameOverOpen(false);
+        setCurrentScreen(screenAfterMatch());
+        try {
+          localStorage.removeItem(ACTIVE_MATCH_STORAGE_KEY);
+        } catch {}
+        break;
+      case 'GO_TO':
+        setCurrentScreen(action.screen);
+        break;
+      case 'OPEN_EXIT_APP_CONFIRM':
+        setIsExitAppConfirmOpen(true);
+        break;
+      case 'CLOSE_EXIT_APP_CONFIRM':
+        setIsExitAppConfirmOpen(false);
+        break;
+    }
+  }, [isSetupOpen, isExitPlayerOpen, isGameMenuOpen, screenAfterMatch]);
+
+  const onPauseGame = useCallback(() => {
+    // Sound engine already handled in the hook
+  }, []);
+
+  const onResumeGame = useCallback((pausedDurationMs: number) => {
+    if (lastFreezeRelocationRef.current) lastFreezeRelocationRef.current += pausedDurationMs;
+    if (lastJumpRelocationRef.current) lastJumpRelocationRef.current += pausedDurationMs;
+    setFreezeStarRespawnTimes(prev => prev.map(t => t + pausedDurationMs));
+    setJumpIconRespawnTimes(prev => prev.map(t => t + pausedDurationMs));
+  }, []);
+
+  useNativeNavigation(getNavigationState, dispatchBackAction, onPauseGame, onResumeGame);
 
   // Exit Player: remove one player (and their tokens) from the running match
   const exitablePlayers = getExitablePlayers(players, gameMode);
@@ -1390,6 +1444,10 @@ export const App: React.FC = () => {
             soundEngine.playButtonClick();
             setCurrentScreen('PASS_N_PLAY_SETUP');
           }}
+          onStartSnakesLadders={() => {
+            soundEngine.playButtonClick();
+            setCurrentScreen('SNAKE_PAGE_1');
+          }}
           onStartVsComputer={() => {
             soundEngine.playButtonClick();
             setGameMode('VS_COMPUTER');
@@ -1402,6 +1460,30 @@ export const App: React.FC = () => {
           onToggleSound={toggleSound}
           onShowSplash={() => setCurrentScreen('SPLASH')}
         />
+      ) : currentScreen === 'SNAKE_PAGE_1' ? (
+        /* ==================== SNAKES & LADDERS: PAGE 1 (theme, token, players, colours) ==================== */
+        <SnakePage1Screen
+          onBack={() => setCurrentScreen('HOME')}
+          onPlay={() => setCurrentScreen('SNAKE_PAGE_2')}
+          soundEnabled={soundEnabled}
+          onToggleSound={toggleSound}
+          currentTheme={boardTheme}
+          onSelectTheme={(t) => setBoardTheme(t)}
+        />
+      ) : currentScreen === 'SNAKE_PAGE_2' ? (
+        /* ==================== SNAKES & LADDERS: PAGE 2 (board selection) ==================== */
+        <SnakePage2Screen
+          onBack={() => setCurrentScreen('SNAKE_PAGE_1')}
+          onStart={() => {
+            soundEngine.playGameStartFanfare();
+            setCurrentScreen('SNAKE_GAME');
+          }}
+          soundEnabled={soundEnabled}
+          onToggleSound={toggleSound}
+        />
+      ) : currentScreen === 'SNAKE_GAME' ? (
+        /* ==================== SNAKES & LADDERS: THE GAME ==================== */
+        <SnakeGameScreen onExit={() => setCurrentScreen('SNAKE_PAGE_2')} />
       ) : currentScreen === 'PASS_N_PLAY_SETUP' ? (
         /* ==================== 2. PAGE 4: PASS & PLAY SETUP (Image Reference) ==================== */
         <PassNPlaySetupScreen
@@ -1781,6 +1863,40 @@ export const App: React.FC = () => {
               </button>
               <button
                 onClick={handleConfirmExit}
+                className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold text-sm shadow-md transition cursor-pointer"
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Exit App Confirmation Dialog */}
+      {isExitAppConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-xs bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-5 text-center relative overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
+
+            <h3 className="text-base font-bold text-white mb-5 relative z-10">
+              Do you want to exit the game?
+            </h3>
+
+            <div className="flex items-center gap-3 relative z-10">
+              <button
+                onClick={() => {
+                  soundEngine.playButtonClick();
+                  setIsExitAppConfirmOpen(false);
+                }}
+                className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-bold text-sm border border-slate-700 transition cursor-pointer"
+              >
+                No
+              </button>
+              <button
+                onClick={() => {
+                  soundEngine.playButtonClick();
+                  CapacitorApp.exitApp();
+                }}
                 className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold text-sm shadow-md transition cursor-pointer"
               >
                 Yes

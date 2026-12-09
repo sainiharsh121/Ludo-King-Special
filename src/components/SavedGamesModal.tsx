@@ -3,6 +3,7 @@ import { SavedGame } from '../types/ludo';
 import { getSavedGames, deleteSavedGame } from '../utils/savedGamesEngine';
 import { soundEngine } from '../utils/soundEngine';
 import { X, Play, Trash2, Clock, Users, ShieldAlert, Sparkles } from 'lucide-react';
+import { useBackHandler } from '../utils/nativeNavigation';
 
 interface SavedGamesModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ export const SavedGamesModal: React.FC<SavedGamesModalProps> = ({
   onClose,
   onLoadGame,
 }) => {
+  useBackHandler(isOpen, onClose);
   const [games, setGames] = React.useState<SavedGame[]>([]);
 
   React.useEffect(() => {

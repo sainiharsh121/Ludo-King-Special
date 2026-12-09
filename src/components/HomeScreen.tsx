@@ -6,6 +6,7 @@ import { Volume2, VolumeX, Sparkles, X, House } from 'lucide-react';
 
 interface HomeScreenProps {
   onStartPassNPlay: () => void;
+  onStartSnakesLadders: () => void;
   onStartVsComputer: () => void;
   onOpenSettings: () => void;
   /** true while the Settings window is open; the profile is re-read when it closes */
@@ -52,6 +53,7 @@ const CoinIcon: React.FC<{ className?: string }> = ({ className }) => (
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStartPassNPlay,
+  onStartSnakesLadders,
   onStartVsComputer,
   onOpenSettings,
   settingsOpen,
@@ -201,12 +203,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </span>
           </button>
 
-          {/* SNAKES & LADDERS: coming soon */}
+          {/* SNAKES & LADDERS */}
           <button
             type="button"
-            onClick={click(() => showToast('🐍 Snakes & Ladders is coming soon!'))}
+            onClick={click(onStartSnakesLadders)}
             className="relative flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-2xl"
-            aria-label="Snakes and Ladders (coming soon)"
+            aria-label="Play Snakes and Ladders"
           >
             <img
               src={SNAKES_LADDERS_IMAGE}

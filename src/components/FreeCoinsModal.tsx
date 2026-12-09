@@ -9,11 +9,14 @@ interface FreeCoinsModalProps {
   onClaimCoins: (amount: number) => void;
 }
 
+import { useBackHandler } from '../utils/nativeNavigation';
+
 export const FreeCoinsModal: React.FC<FreeCoinsModalProps> = ({
   isOpen,
   onClose,
   onClaimCoins,
 }) => {
+  useBackHandler(isOpen, onClose);
   const [claimedDays, setClaimedDays] = useState<number[]>([1]);
 
   if (!isOpen) return null;

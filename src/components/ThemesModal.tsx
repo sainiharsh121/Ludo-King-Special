@@ -2,6 +2,7 @@ import React from 'react';
 import { BoardTheme } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
 import { X, Check, Palette } from 'lucide-react';
+import { useBackHandler } from '../utils/nativeNavigation';
 
 interface ThemesModalProps {
   isOpen: boolean;
@@ -47,6 +48,7 @@ export const ThemesModal: React.FC<ThemesModalProps> = ({
   currentTheme,
   onSelectTheme,
 }) => {
+  useBackHandler(isOpen, onClose);
   if (!isOpen) return null;
 
   return (

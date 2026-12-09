@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { GameRules, SafeZoneMode } from '../types/ludo';
+import { useBackHandler } from '../utils/nativeNavigation';
 import {
   Settings,
   Settings2,
@@ -34,6 +35,7 @@ import {
   saveCustomRules,
 } from '../utils/customSettings';
 import { MAX_HAZARD_COUNT } from '../utils/boardCoordinates';
+import { SnakeRulesPanel } from './SnakeRulesPanel';
 
 interface SetupModalProps {
   isOpen: boolean;
@@ -137,7 +139,8 @@ export const SetupModal: React.FC<SetupModalProps> = ({
   soundEnabled = true,
   onToggleSound,
 }) => {
-  const [activeTab, setActiveTab] = useState<'settings' | 'rules'>('settings');
+  useBackHandler(isOpen, onClose || (() => {}));
+  const [activeTab, setActiveTab] = useState<'settings' | 'rules' | 'snake'>('settings');
   const [profile, setProfile] = useState<AdminProfile>(() => loadAdminProfile());
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [rules, setRules] = useState<GameRules>(() => ({
@@ -217,7 +220,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({
           </h2>
 
           {/* Navigation Tabs */}
-          <div className="flex justify-center gap-2 mt-3">
+          <div className="flex flex-wrap justify-center gap-2 mt-3">
             <button
               onClick={() => setActiveTab('settings')}
               className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer ${
@@ -237,6 +240,16 @@ export const SetupModal: React.FC<SetupModalProps> = ({
               }`}
             >
               <Settings2 className="w-3.5 h-3.5" /> Custom Rules
+            </button>
+            <button
+              onClick={() => setActiveTab('snake')}
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer ${
+                activeTab === 'snake'
+                  ? 'bg-emerald-400 text-slate-950 shadow-md ring-2 ring-emerald-300'
+                  : 'bg-black/30 text-white/80 hover:bg-black/40'
+              }`}
+            >
+              <Settings2 className="w-3.5 h-3.5" /> Snake & Ladder Rules
             </button>
           </div>
         </div>
@@ -383,6 +396,9 @@ export const SetupModal: React.FC<SetupModalProps> = ({
                 </button>
               </div>
             </>
+          ) : activeTab === 'snake' ? (
+            /* Snakes & Ladders rules tab */
+            <SnakeRulesPanel />
           ) : (
             /* Custom Rules Specification Tab */
             <div className="space-y-4">

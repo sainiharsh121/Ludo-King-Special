@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, Check } from 'lucide-react';
 import { Player } from '../types/ludo';
 import { TokenPreviewSVG, NINE_TOKEN_COLORS, normalizeTokenHex } from './TokenPreviewSVG';
+import { useBackHandler } from '../utils/nativeNavigation';
 
 interface ExitPlayerModalProps {
   isOpen: boolean;
@@ -51,6 +52,7 @@ export const ExitPlayerModal: React.FC<ExitPlayerModalProps> = ({
   onConfirm,
   onClose,
 }) => {
+  useBackHandler(isOpen, onClose);
   const [step, setStep] = useState<'select' | 'confirm'>('select');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 

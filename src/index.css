@@ -75,6 +75,40 @@
   --ui-modal-gold-edge: #d97706;
   --ui-banner-blue-1:   #1d4ed8;
   --ui-banner-blue-2:   #172554;
+  /* Snakes & Ladders board */
+  --snake-board-dark:   #1f5f3f;
+  --snake-board-light:  #f2e3b8;
+  --snake-frame:        #8a5a2b;
+  --snake-frame-edge:   #4a2c12;
+  --snake-ladder:       #b57a3c;
+  --snake-ladder-rung:  #e0b072;
+  --snake-s1:           #2e8b57;
+  --snake-s2:           #b2442f;
+  --snake-s3:           #7a5c2e;
+  --snake-s4:           #2a8f9e;
+  --snake-eye:          #fffbea;
+}
+
+/* Red Jump bob: fixed SVG units (not %), so the icon stays inside its square.
+   Tailwind's animate-bounce uses translateY(-25%), which inside an SVG is 25%
+   of the whole 100-unit board and flings the icon out of the cell. */
+@keyframes snake-jump-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-0.7px); }
+}
+.snake-jump-bob {
+  animation: snake-jump-bob 1s ease-in-out infinite;
+}
+
+/* Snake tongue flick: scales out from the mouth in short bursts (unit-less scale, so it stays inside the SVG). */
+@keyframes snake-tongue {
+  0%, 68%, 100% { transform: scaleX(0.1); }
+  76%, 90%      { transform: scaleX(1); }
+}
+.snake-tongue {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: snake-tongue 2.6s ease-in-out infinite;
 }
 
 @layer base {
@@ -489,4 +523,14 @@
   height: 3px;
   border-radius: 2px;
   background: var(--ui-phone-chassis);
+}
+
+/* A token hops up a little each time it lands on a new square (HTML element, so % is of the token itself). */
+@keyframes snake-token-hop {
+  0%   { transform: translateY(0); }
+  45%  { transform: translateY(-32%); }
+  100% { transform: translateY(0); }
+}
+.snake-token-hop {
+  animation: snake-token-hop 0.17s ease-out;
 }

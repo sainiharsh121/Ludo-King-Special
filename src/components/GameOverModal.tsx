@@ -3,6 +3,7 @@ import { Player, PlayerColor } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
 import confetti from 'canvas-confetti';
 import { Crown, RotateCcw, Volume2, VolumeX, Sparkles, Share2, Check, Menu } from 'lucide-react';
+import { useBackHandler } from '../utils/nativeNavigation';
 
 interface GameOverModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   gameMode,
   winningTeam,
 }) => {
+  useBackHandler(isOpen, onHome || (() => {}));
   const [isMuted, setIsMuted] = useState<boolean>(!soundEngine.enabled);
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
 

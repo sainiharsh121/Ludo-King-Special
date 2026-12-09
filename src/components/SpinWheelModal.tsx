@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { soundEngine } from '../utils/soundEngine';
 import confetti from 'canvas-confetti';
 import { X, Sparkles, Trophy } from 'lucide-react';
+import { useBackHandler } from '../utils/nativeNavigation';
 
 interface SpinWheelModalProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
   onClose,
   onAwardCoins,
 }) => {
+  useBackHandler(isOpen, onClose);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [rotation, setRotation] = useState<number>(0);
   const [wonPrize, setWonPrize] = useState<string | null>(null);
