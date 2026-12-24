@@ -167,7 +167,7 @@ check('Custom Rules: unlock / hop speed options come from the shared lists', /UN
 check('Custom Rules: freeze, red jump and yellow jump each have on/off and a 0..10 stepper', (modal.match(/<CountStepper/g) || []).length === 3 && (modal.match(/<OnOffButton/g) || []).length === 3);
 check('stepper stops at 0 and at 10', /value <= 0/.test(modal) && /value >= MAX_HAZARD_COUNT/.test(modal));
 check('App starts every match with the saved custom rules and sized hazards', /applyCustomRules\(newRules, loadCustomRules\(\)\)/.test(app) && /generateInitialHazards\(getHazardLimits\(matchRules\)\)/.test(app));
-check('App passes the red-jump list to the board and the move engine', /dualJumpIndices=\{dualJumpIndices\}/.test(app) && /jumpIconIndices, dualJumpIndices\)/.test(app));
+check('App passes the red-jump list to the board and the move engine', /dualJumpIndices=\{dualJumpIndices\}/.test(app) && /jumpIconIndices,\s*dualJumpIndices\s*\)/.test(app));
 check('board colours a jump icon red only when it is in the dual list', /dualJumpIndices\.includes\(trackIdx\)/.test(board));
 
 console.log(`\n🎉 All ${passed} settings checks passed!`);

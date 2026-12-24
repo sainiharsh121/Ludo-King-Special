@@ -48,12 +48,12 @@ function spinePoint(f: SnakeFrame, t: number, phase: number): Point {
 
 /** Half the body width at position t: a thick, muscular front tapering to a fine tail tip. */
 function bodyHalf(t: number): number {
-  return 0.15 + 1.7 * Math.pow(1 - t, 0.75);
+  return 0.1 + 1.0 * Math.pow(1 - t, 0.75);
 }
 
 /**
  * A tapered, wavy snake body from its head square to its tail square, as an SVG `points` string.
- * About 3.7 units wide at the neck and a fine point at the tail; `seed` varies the number of waves and
+ * About 2.2 units wide at the neck and a fine point at the tail; `seed` varies the number of waves and
  * `phase` (radians) moves the wave along the body for the slither animation.
  */
 export function snakePolygon(head: number, tail: number, seed: number, phase = 0): string {

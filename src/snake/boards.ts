@@ -14,6 +14,7 @@ export const SNAKE_BOARDS: BoardLayout[] = [
     snakes: [
       { head: 96, tail: 75 },
       { head: 93, tail: 68 },
+      { head: 98, tail: 72 },
       { head: 77, tail: 49 },
       { head: 58, tail: 36 },
       { head: 53, tail: 27 },
@@ -27,7 +28,6 @@ export const SNAKE_BOARDS: BoardLayout[] = [
       { base: 38, top: 59 },
       { base: 47, top: 84 },
       { base: 65, top: 91 },
-      { base: 72, top: 98 },
     ],
     freeze: [17, 44, 83],
     redJump: [29, 62],
@@ -39,7 +39,7 @@ export const SNAKE_BOARDS: BoardLayout[] = [
     blurb: 'Fixed snakes and ladders. No powers.',
     snakes: [
       { head: 99, tail: 41 },
-      { head: 91, tail: 73 },
+      { head: 97, tail: 73 },
       { head: 87, tail: 63 },
       { head: 64, tail: 38 },
       { head: 56, tail: 15 },
@@ -49,7 +49,7 @@ export const SNAKE_BOARDS: BoardLayout[] = [
     ],
     ladders: [
       { base: 3, top: 22 },
-      { base: 5, top: 8 },
+      { base: 5, top: 48 },
       { base: 20, top: 39 },
       { base: 27, top: 55 },
       { base: 34, top: 54 },
@@ -76,7 +76,7 @@ export const SNAKE_BOARDS: BoardLayout[] = [
       { head: 45, tail: 26 },
       { head: 42, tail: 7 },
       { head: 19, tail: 5 },
-      { head: 17, tail: 9 },
+      { head: 96, tail: 2 },
       { head: 14, tail: 3 },
     ],
     ladders: [

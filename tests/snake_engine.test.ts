@@ -250,6 +250,15 @@ function scripted(s: { next?: number[]; range?: number[]; pick?: number[]; d6?: 
   check('Red Jump forward to exactly 100 wins', win.state.players[0].position === 100 && find(win.events, 'win')?.rank === 1);
   const chain = applyRoll(game([3, 0], { board: board({ redJump: [7], snakes: [], ladders: [{ base: 10, top: 40 }] }) }), 4, scripted({ next: [0.9], range: [3] }));
   check('the Red Jump result square triggers nothing (no chain into a ladder)', chain.state.players[0].position === 10 && !has(chain.events, 'ladder'));
+  // A jump that lands on a snake head: the snake bites (forward and backward), and the bite ends the move.
+  const snakeBoard = board({ redJump: [7], snakes: [{ head: 10, tail: 2 }], ladders: [] });
+  const bitFwd = applyRoll(game([3, 0], { board: snakeBoard }), 4, scripted({ next: [0.9], range: [3] }));
+  const bite = find(bitFwd.events, 'snake');
+  check('a Red Jump that lands on a snake head gets bitten (forward jump)', bitFwd.state.players[0].position === 2 && bite?.from === 10 && bite?.to === 2 && has(bitFwd.events, 'redJump'));
+  const snakeBack = board({ redJump: [7], snakes: [{ head: 4, tail: 1 }], ladders: [] });
+  const bitBack = applyRoll(game([3, 0], { board: snakeBack }), 4, scripted({ next: [0.1], range: [3] }));
+  check('a Red Jump that lands on a snake head gets bitten (backward jump)', bitBack.state.players[0].position === 1 && find(bitBack.events, 'snake')?.from === 4);
+  check('the redJump event comes before the snake event', bitFwd.events.findIndex(e => e.type === 'redJump') < bitFwd.events.findIndex(e => e.type === 'snake'));
   const off = applyRoll(game([3, 0], { board: rb, rules: { redJumpEnabled: false } }), 4, noRng);
   check('with Red Jump switched off the square does nothing', off.state.players[0].position === 7 && !has(off.events, 'redJump'));
 }
@@ -288,6 +297,27 @@ function scripted(s: { next?: number[]; range?: number[]; pick?: number[]; d6?: 
   const hm = find(r.events, 'headsMoved');
   check('after a full round the snake head moves within its own row, the tail stays', r.state.roundsCompleted === 1 && hm?.moves[0].from === 62 && hm?.moves[0].to === 61 && r.state.board.snakes[0].head === 61 && r.state.board.snakes[0].tail === 19);
   check('the shared board layout is not modified by a game', shared.snakes[0].head === 62);
+
+  // A head that moves onto a token bites it.
+  const biteRules = { headMoveEveryRounds: 1, extraTurnOnSix: false, needOneToStart: false };
+  let bg = game([60, 10, 30], { board: headBoard(), rules: biteRules });
+  bg = applyRoll(bg, 1, scripted({ pick: [0] })).state;   // seat 0: 60 -> 61
+  bg = applyRoll(bg, 1, scripted({ pick: [0] })).state;   // seat 1: 10 -> 11
+  const last = applyRoll(bg, 1, scripted({ pick: [0] })); // seat 2: 30 -> 31, round ends, head 62 -> 61
+  const bites = last.events.filter(e => e.type === 'snake');
+  check('a snake head that moves onto a token bites it: the token slides to the tail', last.state.players[0].position === 19 && bites.length === 1 && bites[0].type === 'snake' && bites[0].seat === 0 && bites[0].from === 61 && bites[0].to === 19);
+  check('the other tokens are not touched by the moving head', last.state.players[1].position === 11 && last.state.players[2].position === 31);
+  const order = last.events.map(e => e.type);
+  check('headsMoved is announced before the bite, and the bite before the next turn', order.indexOf('headsMoved') < order.indexOf('snake') && order.indexOf('snake') < order.indexOf('turn'));
+  // Two tokens on the same square are both bitten; tokens off the board and finished/left seats are ignored.
+  let two = game([61, 61, 0], { board: headBoard(), rules: { ...biteRules, needOneToStart: true }, current: 2 });
+  two.players[2].mustRollOne = true;
+  const wrap = applyRoll(two, 2, scripted({ pick: [0] })); // seat 2 needs a 1: blocked; turn wraps to seat 0 -> round complete
+  check('every token on the new head square is bitten', wrap.state.players[0].position === 19 && wrap.state.players[1].position === 19 && wrap.events.filter(e => e.type === 'snake').length === 2);
+  check('a token that has not entered the board (square 0) is never bitten', wrap.state.players[2].position === 0);
+  const quiet = applyRoll(game([50, 10], { board: headBoard(), rules: biteRules }), 1, scripted({ pick: [0] }));
+  const quiet2 = applyRoll(quiet.state, 1, scripted({ pick: [0] }));
+  check('a head that moves onto an empty square bites nobody', !has(quiet2.events, 'snake') && quiet2.state.players[0].position === 51);
 
   let st = game([0, 0], { board: headBoard(), rules: { headMoveEveryRounds: 3 } });
   const moved: number[] = [];

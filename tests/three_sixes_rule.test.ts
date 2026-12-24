@@ -1,5 +1,9 @@
 import fs from 'fs';
 import path from 'path';
+import { createPRNG } from '../src/engine/rng';
+import { createDiceMemory, rollLudoDie } from '../src/utils/kindDice';
+import { createPawns } from '../src/utils/gameRulesEngine';
+import type { Player } from '../src/types/ludo';
 
 /**
  * Regression: "three consecutive sixes can never appear" (Classic / all modes).
@@ -7,7 +11,7 @@ import path from 'path';
  * Root cause that was fixed: when exactly one token was movable, handleRollDice auto-moved it from a
  * setTimeout closure holding the PRE-roll `players` snapshot. animateAndApplyMove then wrote that stale
  * snapshot back with setPlayers(), reverting `consecutiveSixes` to its old value, so the 3rd-six guard
- * (`consecutiveSixes >= 2 -> roll 1..5`) was never reached.
+ * (two sixes already rolled -> roll 1..5, now in utils/kindDice) was never reached.
  */
 
 let passed = 0;
@@ -38,9 +42,20 @@ check(
     /consecutiveSixes: preservedSixes/.test(app)
 );
 check(
-  'roll generator forces 1..5 once two sixes are already rolled',
-  /activePlayer\.consecutiveSixes >= 2\)\s*\{\s*\n\s*roll = Math\.floor\(Math\.random\(\) \* 5\) \+ 1/.test(app)
+  'the app rolls through rollLudoDie with the active player (its six count)',
+  /rollLudoDie\(diceMemoryRef\.current, activePlayer, rollingFor, rules, gameMode, appRng\)/.test(app)
 );
+{
+  const rng = createPRNG(7);
+  const seat = {
+    id: 'p', name: 'P', color: 'RED', avatar: '', hasCaptured: false, consecutiveSixes: 2,
+    rank: null, isActive: true, pawns: createPawns('RED', true),
+  } as Player;
+  const memory = createDiceMemory();
+  const faces = new Set<number>();
+  for (let i = 0; i < 5000; i++) faces.add(rollLudoDie(memory, seat, seat, { openOnSixOnly: true }, 'PASS_N_PLAY', rng));
+  check('roll generator gives only 1..5 once two sixes are already rolled', !faces.has(6) && faces.size === 5);
+}
 
 // Behavioural model of the counter across a turn: 6, 6, then the guard must prevent a 3rd six.
 function nextSixes(prev: number, roll: number) {

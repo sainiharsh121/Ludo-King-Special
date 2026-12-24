@@ -44,6 +44,8 @@ import {
   removePlayerFromMatch
 } from './utils/gameRulesEngine';
 import { saveCurrentGame } from './utils/savedGamesEngine';
+import { chooseBotPawn } from './utils/botAI';
+import { createDiceMemory, rollLudoDie } from './utils/kindDice';
 import { 
   getStepPath, 
   getReturnPath, 
@@ -411,7 +413,11 @@ export const App: React.FC = () => {
   const lastFreezeRelocationRef = useRef<number>(Date.now());
   const lastJumpRelocationRef = useRef<number>(Date.now());
 
-  // Track match moves and rolls without a six for dynamic mid-match 6 boost
+  // Dice balancing counters of this match (rules in utils/kindDice)
+  const diceMemoryRef = useRef(createDiceMemory());
+  const resetKindDice = () => {
+    diceMemoryRef.current = createDiceMemory();
+  };
 
   // Unified Hazard Tick: checks respawns & wall-clock periodic relocations without turn interruptions
   useEffect(() => {
@@ -621,28 +627,14 @@ export const App: React.FC = () => {
     if (phase === 'SELECTING_PAWN' && legalPawnIds.length > 0) {
       const controllingPlayer = getControllingPlayer(activePlayer, players, gameMode);
       const timer = setTimeout(() => {
-        // AI heuristics:
-        // 1. Prioritize capturing opponent pawn
-        // 2. Prioritize entering home
-        // 3. Prioritize unlocking from base
-        // 4. Default to farthest pawn
-        let bestPawnId = legalPawnIds[0];
-        let bestScore = -1;
-
-        for (const pId of legalPawnIds) {
-          const outcome = calculateMoveOutcome(players, controllingPlayer, pId, diceValue, rules, freezeStarIndices, jumpIconIndices, dualJumpIndices);
-          let score = 0;
-          if (outcome.capturedPawn) score += 100;
-          if (outcome.reachedHome) score += 80;
-          if (outcome.fromStep === -1) score += 50;
-          if (outcome.landedOnSafeCell) score += 30;
-          score += outcome.toStep;
-
-          if (score > bestScore) {
-            bestScore = score;
-            bestPawnId = pId;
-          }
-        }
+        // Expectiminimax bot: bot move -> opponent dice (chance) -> opponent's worst reply (min) -> evaluation.
+        const bestPawnId = chooseBotPawn(players, controllingPlayer, legalPawnIds, diceValue, {
+          rules,
+          freezeStarIndices,
+          jumpIconIndices,
+          dualJumpIndices,
+          gameMode,
+        });
 
         animateAndApplyMove(bestPawnId, diceValue);
       }, 650);
@@ -1048,14 +1040,9 @@ export const App: React.FC = () => {
       return;
     }
 
-    // Fair dice: every face 1..6 has exactly 1/6 probability (no boost).
-    // Only rule applied: a 3rd consecutive six is forbidden, so roll 1..5 in that case.
-    let roll: number;
-    if (activePlayer.consecutiveSixes >= 2) {
-      roll = Math.floor(Math.random() * 5) + 1; // 1..5 strictly guaranteed
-    } else {
-      roll = appRng.d6(); // exact 1/6 per face
-    }
+    // All dice rules (third six blocked, finish / opening / six guarantees) live in utils/kindDice.
+    const rollingFor = getControllingPlayer(activePlayer, players, gameMode);
+    const roll = rollLudoDie(diceMemoryRef.current, activePlayer, rollingFor, rules, gameMode, appRng);
 
     setDiceValue(roll);
     setIsRolling(true);
@@ -1201,6 +1188,7 @@ export const App: React.FC = () => {
     const firstActiveIdx = resetPlayers.findIndex(p => p.isActive);
     setActivePlayerIndex(firstActiveIdx >= 0 ? firstActiveIdx : 0);
     setDiceValue(6);
+    resetKindDice();
     setPhase('WAITING_ROLL');
     setLegalPawnIds([]);
     setFriendlyKillPawnIds([]);
@@ -1236,6 +1224,7 @@ export const App: React.FC = () => {
     const firstActiveIdx = newPlayers.findIndex(p => p.isActive);
     setActivePlayerIndex(firstActiveIdx >= 0 ? firstActiveIdx : 0);
     setDiceValue(6);
+    resetKindDice();
     setPhase('WAITING_ROLL');
     setLegalPawnIds([]);
     const freshHazards = applyFreshHazards(effectiveRules);
@@ -1275,6 +1264,7 @@ export const App: React.FC = () => {
     setPlayers(savedGame.players);
     setActivePlayerIndex(savedGame.activePlayerIndex);
     setDiceValue(6);
+    resetKindDice();
     setPhase('WAITING_ROLL');
     setLegalPawnIds([]);
     const loadedFreeze = savedGame.freezeStarIndices ?? generateRandomHazardIndices(4);

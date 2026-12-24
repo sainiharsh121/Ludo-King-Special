@@ -147,6 +147,14 @@ function completeRound(state: SnakeGameState, events: SnakeEvent[], rng: SnakeRn
     state.board = result.board;
     const moved = result.moves.filter(m => m.from !== m.to);
     if (moved.length > 0) events.push({ type: 'headsMoved', moves: moved });
+    // A head that now sits on a token bites it: the token slides down to that snake's tail.
+    state.players.forEach((p, seat) => {
+      if (!isInPlay(p) || p.position < 1) return;
+      const snake = state.board.snakes.find(s => s.head === p.position);
+      if (!snake) return;
+      events.push({ type: 'snake', seat, from: p.position, to: snake.tail });
+      p.position = snake.tail;
+    });
   }
 }
 
@@ -165,7 +173,7 @@ function advanceTurn(state: SnakeGameState, events: SnakeEvent[], rng: SnakeRng)
   events.push({ type: 'turn', from: origin, to: seat });
 }
 
-/** Final-landing resolution: ladder climbs, snake slides, powers fire. Nothing ever chains. */
+/** Final-landing resolution: ladder climbs, snake slides, powers fire. Only a Red Jump landing on a snake chains (the bite). */
 function resolveLanding(state: SnakeGameState, square: number, seat: number, events: SnakeEvent[], rng: SnakeRng): number {
   const { board } = state;
   const ladder = board.ladders.find(l => l.base === square);
@@ -194,6 +202,12 @@ function resolveLanding(state: SnakeGameState, square: number, seat: number, eve
     }
     const to = Math.max(1, dest);
     events.push({ type: 'redJump', seat, from: square, to, steps });
+    // A jump that lands on a snake head gets bitten like any other landing (no other power chains from here).
+    const bitten = board.snakes.find(s => s.head === to);
+    if (bitten) {
+      events.push({ type: 'snake', seat, from: to, to: bitten.tail });
+      return bitten.tail;
+    }
     return to;
   }
   return square;

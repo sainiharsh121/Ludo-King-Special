@@ -439,6 +439,8 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
         <svg viewBox="0 0 28 32" className={`${className} filter drop-shadow`}>
           {/* Pedestal ring: 8 brown segments separated by small gaps (so the rotation is visible).
               The whole group turns around the ring centre (14, 20) while it is the owner's turn. */}
+          {/* Ring is drawn at 85% size around its own centre (14, 20) */}
+          <g transform="translate(14 20) scale(0.85) translate(-14 -20)">
           <g
             className={spinRing ? 'pin-ring-spin' : undefined}
             style={
@@ -480,6 +482,7 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
               strokeDashoffset="-0.8"
               opacity="0.85"
             />
+          </g>
           </g>
 
           {/* Upright Teardrop pin body in silver white with charcoal outline */}

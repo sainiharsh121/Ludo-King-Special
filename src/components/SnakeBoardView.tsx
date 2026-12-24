@@ -2,7 +2,7 @@ import React from 'react';
 import { Zap } from 'lucide-react';
 import { BoardLayout } from '../snake/types';
 import { squareToCell } from '../snake/board';
-import { snakePolygon, snakeSpine, snakeHeadAngle, snakePhase, SNAKE_PHASES, ladderParts, cellCenter } from '../snake/boardGeometry';
+import { snakePolygon, snakeSpine, snakeHeadAngle, ladderParts, cellCenter } from '../snake/boardGeometry';
 
 interface SnakeBoardViewProps {
   layout: BoardLayout;
@@ -16,69 +16,49 @@ const SNAKE_COLOURS = ['var(--snake-s1)', 'var(--snake-s2)', 'var(--snake-s3)', 
 
 /** Scale-pattern layers along the body: [from, to] along the spine, dot size and dot spacing. */
 const SCALE_BANDS: { from: number; to: number; w: number; gap: number }[] = [
-  { from: 0.08, to: 0.4, w: 1.75, gap: 2.6 },
-  { from: 0.4, to: 0.7, w: 1.2, gap: 2 },
-  { from: 0.7, to: 0.96, w: 0.7, gap: 1.4 },
+  { from: 0.08, to: 0.4, w: 1.1, gap: 2.6 },
+  { from: 0.4, to: 0.7, w: 0.8, gap: 2 },
+  { from: 0.7, to: 0.96, w: 0.5, gap: 1.4 },
 ];
-
-const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const phases = Array.from({ length: SNAKE_PHASES + 1 }, (_, k) => snakePhase(k));
 
 /**
  * One snake: a tapered body with a darker outline, a dorsal stripe and two layers of scale dots, then a head with
- * slit-pupil eyes, nostrils and a flicking forked tongue. When `animate` is on, the body slithers (the wave runs from
- * head to tail while head and tail stay on their squares), the scales and stripe ride along and the head turns with the neck.
+ * slit-pupil eyes, nostrils and a flicking forked tongue. The snake is drawn static (no animation).
  */
-const SnakeFigure: React.FC<{ head: number; tail: number; index: number; colour: string; animate: boolean }> = ({ head, tail, index, colour, animate }) => {
+const SnakeFigure: React.FC<{ head: number; tail: number; index: number; colour: string }> = ({ head, tail, index, colour }) => {
   const h = cellCenter(head);
-  const dur = `${(2.8 + (index % 3) * 0.5).toFixed(1)}s`;
-  const begin = `-${(index * 0.9).toFixed(1)}s`;
-  const loop = { dur, begin, repeatCount: 'indefinite' } as const;
-  const frames = (make: (phase: number) => string): string => phases.map(make).join(';');
   const angle0 = snakeHeadAngle(head, tail, index, 0);
 
   return (
     <g>
-      <polygon points={snakePolygon(head, tail, index)} strokeLinejoin="round" strokeWidth="0.35" style={{ fill: colour, stroke: 'var(--snake-frame-edge)' }}>
-        {animate && <animate attributeName="points" values={frames(p => snakePolygon(head, tail, index, p))} {...loop} />}
-      </polygon>
+      <polygon points={snakePolygon(head, tail, index)} strokeLinejoin="round" strokeWidth="0.35" style={{ fill: colour, stroke: 'var(--snake-frame-edge)' }} />
 
       {/* dorsal stripe */}
-      <polyline points={snakeSpine(head, tail, index, 0, 0.06, 0.97)} fill="none" strokeLinecap="round" strokeWidth="0.5" style={{ stroke: 'var(--snake-eye)', opacity: 0.22 }}>
-        {animate && <animate attributeName="points" values={frames(p => snakeSpine(head, tail, index, p, 0.06, 0.97))} {...loop} />}
-      </polyline>
+      <polyline points={snakeSpine(head, tail, index, 0, 0.06, 0.97)} fill="none" strokeLinecap="round" strokeWidth="0.5" style={{ stroke: 'var(--snake-eye)', opacity: 0.22 }} />
 
       {/* scale dots: dark blotches with a lighter dot between them */}
       {SCALE_BANDS.map((band, bi) => (
         <g key={bi} fill="none" strokeLinecap="round">
-          <polyline points={snakeSpine(head, tail, index, 0, band.from, band.to)} strokeWidth={band.w} strokeDasharray={`0 ${band.gap}`} style={{ stroke: 'var(--snake-frame-edge)', opacity: 0.38 }}>
-            {animate && <animate attributeName="points" values={frames(p => snakeSpine(head, tail, index, p, band.from, band.to))} {...loop} />}
-          </polyline>
-          <polyline points={snakeSpine(head, tail, index, 0, band.from, band.to)} strokeWidth={band.w * 0.35} strokeDasharray={`0 ${band.gap}`} strokeDashoffset={-band.gap / 2} style={{ stroke: 'var(--snake-eye)', opacity: 0.55 }}>
-            {animate && <animate attributeName="points" values={frames(p => snakeSpine(head, tail, index, p, band.from, band.to))} {...loop} />}
-          </polyline>
+          <polyline points={snakeSpine(head, tail, index, 0, band.from, band.to)} strokeWidth={band.w} strokeDasharray={`0 ${band.gap}`} style={{ stroke: 'var(--snake-frame-edge)', opacity: 0.38 }} />
+          <polyline points={snakeSpine(head, tail, index, 0, band.from, band.to)} strokeWidth={band.w * 0.35} strokeDasharray={`0 ${band.gap}`} strokeDashoffset={-band.gap / 2} style={{ stroke: 'var(--snake-eye)', opacity: 0.55 }} />
         </g>
       ))}
 
       {/* head */}
       <g transform={`translate(${h.x} ${h.y})`}>
-        <g transform={animate ? undefined : `rotate(${angle0})`}>
-          {animate && <animateTransform attributeName="transform" type="rotate" values={frames(p => String(snakeHeadAngle(head, tail, index, p)))} {...loop} />}
+        <g transform={`rotate(${angle0})`}>
           <path
-            className={animate ? 'snake-tongue' : undefined}
-            d="M3 0 L5 0 M5 0 L6 -0.8 M5 0 L6 0.8"
+            d="M2.5 0 L4.3 0 M4.3 0 L5.2 -0.7 M4.3 0 L5.2 0.7"
             fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="0.28"
             style={{ stroke: 'var(--ui-modal-loser)' }}
           />
-          <ellipse cx="0.5" cy="0" rx="3.1" ry="2.25" strokeWidth="0.35" style={{ fill: colour, stroke: 'var(--snake-frame-edge)' }} />
-          <ellipse cx="0.3" cy="-0.7" rx="1.9" ry="0.7" style={{ fill: 'var(--snake-eye)', opacity: 0.2 }} />
+          <ellipse cx="0.5" cy="0" rx="2.4" ry="1.6" strokeWidth="0.35" style={{ fill: colour, stroke: 'var(--snake-frame-edge)' }} />
+          <ellipse cx="0.3" cy="-0.5" rx="1.5" ry="0.5" style={{ fill: 'var(--snake-eye)', opacity: 0.2 }} />
           {[-1, 1].map(side => (
             <g key={side}>
-              <circle cx="1.3" cy={side * 1.2} r="0.65" style={{ fill: 'var(--snake-eye)', stroke: 'var(--snake-frame-edge)' }} strokeWidth="0.15" />
-              <ellipse cx="1.4" cy={side * 1.2} rx="0.15" ry="0.5" style={{ fill: 'var(--snake-frame-edge)' }} />
-              <circle cx="2.9" cy={side * 0.5} r="0.15" style={{ fill: 'var(--snake-frame-edge)' }} />
+              <circle cx="1.1" cy={side * 0.85} r="0.5" style={{ fill: 'var(--snake-eye)', stroke: 'var(--snake-frame-edge)' }} strokeWidth="0.15" />
+              <ellipse cx="1.2" cy={side * 0.85} rx="0.12" ry="0.4" style={{ fill: 'var(--snake-frame-edge)' }} />
+              <circle cx="2.4" cy={side * 0.4} r="0.12" style={{ fill: 'var(--snake-frame-edge)' }} />
             </g>
           ))}
         </g>
@@ -93,7 +73,6 @@ const SnakeFigure: React.FC<{ head: number; tail: number; index: number; colour:
  */
 export const SnakeBoardView: React.FC<SnakeBoardViewProps> = ({ layout, showNumbers = false, className = '', label }) => {
   const squares = Array.from({ length: 100 }, (_, i) => i + 1);
-  const animateSnakes = showNumbers && !prefersReducedMotion();
 
   return (
     <svg
@@ -175,7 +154,7 @@ export const SnakeBoardView: React.FC<SnakeBoardViewProps> = ({ layout, showNumb
 
         {/* snakes */}
         {layout.snakes.map((s, i) => (
-          <SnakeFigure key={`snake-${s.head}`} head={s.head} tail={s.tail} index={i} colour={SNAKE_COLOURS[i % SNAKE_COLOURS.length]} animate={animateSnakes} />
+          <SnakeFigure key={`snake-${s.head}`} head={s.head} tail={s.tail} index={i} colour={SNAKE_COLOURS[i % SNAKE_COLOURS.length]} />
         ))}
 
         {/* Freeze squares: the same ice crystal picture as the Pass N Play board */}

@@ -9,6 +9,7 @@ import { ExitPlayerModal } from './ExitPlayerModal';
 import { soundEngine } from '../utils/soundEngine';
 import { useBackHandler } from '../utils/nativeNavigation';
 import { createPRNG } from '../engine/rng';
+import { createDiceMemory, rollSnakeDie } from '../utils/kindDice';
 import { cellCenter } from '../snake/boardGeometry';
 import { getBoard, loadSnakeBoardId } from '../snake/boards';
 import { loadSnakeRules } from '../snake/rules';
@@ -39,9 +40,9 @@ const SNAKE_MS = 850;
 /** Fraction of the board area kept free on the left: tokens that have not entered yet wait there, beside the START square. */
 const LANE = 0.1;
 /** Token width as a percent of the board width. */
-const TOKEN_W = 7;
+const TOKEN_W = 8.5;
 /** Vertical gap between waiting tokens (percent of the board height). */
-const WAIT_STEP = 6.4;
+const WAIT_STEP = 7.6;
 
 /** Tokens sharing a square are spread a little (percent of the board width). */
 const SHARE_OFFSETS: Record<number, [number, number][]> = {
@@ -52,6 +53,9 @@ const SHARE_OFFSETS: Record<number, [number, number][]> = {
 };
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/** Resolves on the next painted frame, so a sound can start together with the movement the user actually sees. */
+const nextPaint = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
 function startGame(board: BoardLayout, count: SnakePlayerCount, rules: SnakeRules, rng: ReturnType<typeof createPRNG>): SnakeGameState {
   const { seat } = pickFirstSeat(count, rng);
@@ -67,6 +71,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
   const [setup] = useState(loadSnakeSetup);
   const [boardId] = useState(loadSnakeBoardId);
   const rng = useRef(createPRNG(Date.now() ^ 0x5a17c3d9)).current;
+  const diceMemory = useRef(createDiceMemory());
   const alive = useRef(true);
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
@@ -103,6 +108,34 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
 
   const setSeatPos = (seat: number, square: number) => setShown(prev => prev.map((p, i) => (i === seat ? square : p)));
 
+  /** The board elements of the tokens, so the screen can wait until a token has really arrived. */
+  const tokenEls = useRef<Record<number, HTMLDivElement | null>>({});
+
+  /**
+   * Waits until the seat's token has finished gliding (its CSS transition ends) instead of trusting a timer alone:
+   * on a slow phone the glide runs late, and a bare timer would pass the turn (dice box) while the token is still moving.
+   * Falls back to a timer if no transition event ever arrives.
+   */
+  const waitGlide = (seat: number, ms: number) =>
+    new Promise<void>(resolve => {
+      const el = tokenEls.current[seat];
+      const started = performance.now();
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(fallback);
+        el?.removeEventListener('transitionend', onEnd);
+        resolve();
+      };
+      const onEnd = (e: TransitionEvent) => {
+        // ignore a stray end of an earlier, shorter transition
+        if (e.target === el && (e.propertyName === 'left' || e.propertyName === 'top') && performance.now() - started >= ms * 0.7) finish();
+      };
+      const fallback = setTimeout(finish, ms + 2500);
+      el?.addEventListener('transitionend', onEnd);
+    });
+
   /** Plays the steps one after another, then settles the screen on the engine's final state. */
   const play = async (steps: PlayStep[], finalState: SnakeGameState): Promise<void> => {
     for (const step of steps) {
@@ -111,26 +144,32 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
         case 'enter':
           setGlideMs(HOP_MS);
           setSeatPos(step.seat, 1);
-          soundEngine.playPawnStep();
-          await sleep(HOP_MS + 60);
+          await waitGlide(step.seat, HOP_MS);
+          soundEngine.playPawnStep(); // the step sound lands with the token
+          await sleep(60);
           break;
         case 'hop':
           setGlideMs(HOP_MS);
           for (let i = 0; i < step.path.length; i++) {
             if (!alive.current) return;
             setSeatPos(step.seat, step.path[i]);
+            await waitGlide(step.seat, HOP_MS);
+            if (!alive.current) return;
+            // The sound plays when the token lands on the square, not when the move is ordered.
             if (step.backward) soundEngine.playRewindStep(i, step.path.length);
             else soundEngine.playPawnStep();
-            await sleep(HOP_MS + 20);
+            await sleep(20);
           }
           break;
         case 'slide': {
           const ms = step.kind === 'ladder' ? LADDER_MS : SNAKE_MS;
           setGlideMs(ms);
           setSeatPos(step.seat, step.to);
+          await nextPaint(); // sound starts with the first visible movement
           if (step.kind === 'ladder') soundEngine.playSafeStarSound();
           else soundEngine.playCaptureSound();
-          await sleep(ms + 120);
+          await waitGlide(step.seat, ms); // the turn only moves on once the token has really arrived
+          await sleep(120);
           break;
         }
         case 'remove':
@@ -165,7 +204,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
   const handleRoll = async () => {
     if (busy || game.status !== 'playing') return;
     setBusy(true);
-    const value = rng.d6();
+    const value = rollSnakeDie(diceMemory.current, game.current, game.players[game.current], rng);
     setDiceValue(value);
     setIsRolling(true);
     await sleep(300);
@@ -205,6 +244,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
 
   const handleRematch = () => {
     const next = startGame(getBoard(boardId), count, loadSnakeRules(), rng);
+    diceMemory.current = createDiceMemory();
     setGame(next);
     setShownBoard(next.board);
     setShown(next.players.map(p => p.position));
@@ -323,6 +363,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
               return (
                 <div
                   key={t.seat}
+                  ref={el => { tokenEls.current[t.seat] = el; }}
                   className="absolute"
                   style={{
                     left: `${pos.x}%`,

@@ -246,6 +246,23 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
       { id: 3, color, step: -1, isHome: false },
     ];
 
+    // VS Computer: the human(s) always sit at the BOTTOM of the screen (next to the thumb, with their
+    // dice), and the bots at the TOP. Board seats: RED top-left, GREEN top-right, BLUE bottom-left,
+    // YELLOW bottom-right. Seats are handed out clockwise starting at YELLOW (Y -> B -> R -> G), so
+    // turn order (array order) stays clockwise and humans (listed first) get the bottom seats.
+    // 3 players with 2+ humans use GREEN, YELLOW, BLUE so both humans are at the bottom.
+    // Token colours stay as chosen.
+    const seatByIndex: PlayerColor[] = [];
+    if (minBots > 0) {
+      const humans = playerCount - botCount;
+      const clockwiseFromYellow: PlayerColor[] = ['YELLOW', 'BLUE', 'RED', 'GREEN'];
+      const seatSet: PlayerColor[] =
+        playerCount === 2 ? ['YELLOW', 'RED']
+        : playerCount === 3 ? (humans >= 2 ? ['GREEN', 'YELLOW', 'BLUE'] : ['RED', 'GREEN', 'YELLOW'])
+        : clockwiseFromYellow;
+      clockwiseFromYellow.filter(c => seatSet.includes(c)).forEach((c, i) => { seatByIndex[i] = c; });
+    }
+
     return Array.from({ length: playerCount }).map((_, idx) => {
       const isBot = idx >= (playerCount - botCount);
       const key = `p${idx + 1}`;
@@ -253,7 +270,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
       const colorOption = NINE_TOKEN_COLORS.find(c => c.hex.toLowerCase() === normalizeTokenHex(chosenHex));
       const defaultName = isBot ? `Bot ${colorOption?.name || idx + 1}` : `Player ${idx + 1}`;
       const name = playerNames[key] || defaultName;
-      const quadrantColor = quadrantColors[idx % quadrantColors.length];
+      const quadrantColor = seatByIndex[idx] ?? quadrantColors[idx % quadrantColors.length];
 
       return {
         id: `p-${idx + 1}-${quadrantColor.toLowerCase()}`,
@@ -350,7 +367,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
         <SectionHeader
           id="colors-heading"
           title="Token colours"
-          hint={`Choose ${playerCount} - editing Player ${activePlayerSlot + 1}`}
+          hint={`Choose ${playerCount} - editing ${activePlayerSlot >= playerCount - botCount ? 'Bot' : `Player ${activePlayerSlot + 1}`}`}
           action={
             <div className="flex items-center gap-1.5">
               {playerCount === 2 && selectedHexes.length === 2 && (
@@ -370,6 +387,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
             const assignedIndex = selectedHexes.indexOf(opt.hex);
             const isSelected = assignedIndex !== -1;
             const isTargetSlot = isSelected && assignedIndex === activePlayerSlot;
+            const seatLabel = assignedIndex >= playerCount - botCount ? 'BOT' : `P${assignedIndex + 1}`;
 
             return (
               <button
@@ -377,7 +395,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                 type="button"
                 onClick={() => handleColorBoxClick(opt.hex)}
                 aria-pressed={isSelected}
-                aria-label={`${opt.name}${isSelected ? `, Player ${assignedIndex + 1}` : ''}`}
+                aria-label={`${opt.name}${isSelected ? `, ${seatLabel === 'BOT' ? 'Bot' : `Player ${assignedIndex + 1}`}` : ''}`}
                 className={`relative flex flex-col items-center justify-center gap-1 h-[5.25rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
                   isSelected ? 'bg-white/15' : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
                 } ${isTargetSlot ? 'ring-2 ring-[var(--ui-arcade-g1)]' : ''}`}
@@ -396,7 +414,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                     className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[var(--ui-arcade-g2)] text-[9px] font-black leading-none text-[var(--text-dark)]"
                     aria-hidden="true"
                   >
-                    P{assignedIndex + 1}
+                    {seatLabel}
                   </span>
                 )}
               </button>

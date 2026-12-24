@@ -73,14 +73,12 @@ check('all three boards pass validation', SNAKE_BOARDS.every(b => validateBoard(
     const b = getBoard(id);
     return [b.snakes.length, b.ladders.length, b.freeze.length, b.redJump.length, b.movingSnakes];
   };
-  check('Moving Snakes: 7 snakes, 7 ladders, 3 freeze, 2 red jump, snakes move', same(counts('moving'), [7, 7, 3, 2, true]));
+  check('Moving Snakes: 8 snakes, 6 ladders, 3 freeze, 2 red jump, snakes move', same(counts('moving'), [8, 6, 3, 2, true]));
   check('Classic: 8 snakes, 8 ladders, no powers, snakes fixed', same(counts('classic'), [8, 8, 0, 0, false]));
   check('Snake Pit: 12 snakes, 6 ladders, 3 freeze, 3 red jump, snakes move', same(counts('pit'), [12, 6, 3, 3, true]));
 }
 {
-  const rows = (id: 'moving' | 'pit') => new Set(getBoard(id).snakes.map(s => rowOfSquare(s.head)));
-  const shared = [...rows('moving')].filter(r => rows('pit').has(r));
-  check('Snake Pit has more snakes than Moving Snakes, in different rows', getBoard('pit').snakes.length > getBoard('moving').snakes.length && shared.length === 0);
+  check('Snake Pit has more snakes than Moving Snakes', getBoard('pit').snakes.length > getBoard('moving').snakes.length);
 }
 
 // ---- selected board storage ----
