@@ -64,8 +64,9 @@ check('pawnUnlock wins over the legacy flag', JSON.stringify(getUnlockRolls({ op
 
 // ---------------- hop speed ----------------
 const speeds = HOP_SPEED_OPTIONS.map(o => o.ms);
-check('hop speed options: 0.75x (slower), 1x normal, 2x turbo', speeds.includes(230) && speeds.includes(50) && speeds.some(ms => ms > 230));
-check('0.75x speed = 230ms / 0.75 (~307ms)', HOP_SPEED_OPTIONS.find(o => o.label === '0.75x')!.ms === Math.round(230 / 0.75));
+check('hop speed options: 0.75x (slower), 1x normal, 2x turbo', speeds.includes(250) && speeds.includes(50) && speeds.some(ms => ms > 250));
+check('0.75x speed = 250ms / 0.75 (~333ms)', HOP_SPEED_OPTIONS.find(o => o.label === '0.75x')!.ms === Math.round(250 / 0.75));
+check('old saved normal speed 230ms is carried over to 250ms', normalizeCustomRules({ pawnSpeedMs: 230 }).pawnSpeedMs === 250);
 
 // ---------------- hazard limits ----------------
 check('defaults: 4 freeze, 2 red, 2 yellow', JSON.stringify(getHazardLimits({})) === JSON.stringify({ freeze: 4, red: 2, yellow: 2 }));
@@ -134,12 +135,12 @@ check('first icon in the list is no longer automatically red once a dual list is
 
 // ---------------- saved custom rules ----------------
 check('nothing saved -> null (match setup defaults apply)', loadCustomRules() === null);
-saveCustomRules({ ...DEFAULT_CUSTOM_RULES, pawnUnlock: 'FIVE', pawnSpeedMs: 307, freezeStarsEnabled: false, redJumpCount: 10, yellowJumpCount: 0 });
+saveCustomRules({ ...DEFAULT_CUSTOM_RULES, pawnUnlock: 'FIVE', pawnSpeedMs: 333, freezeStarsEnabled: false, redJumpCount: 10, yellowJumpCount: 0 });
 const loaded = loadCustomRules()!;
-check('custom rules survive a reload', loaded.pawnUnlock === 'FIVE' && loaded.pawnSpeedMs === 307 && loaded.freezeStarsEnabled === false && loaded.redJumpCount === 10 && loaded.yellowJumpCount === 0);
+check('custom rules survive a reload', loaded.pawnUnlock === 'FIVE' && loaded.pawnSpeedMs === 333 && loaded.freezeStarsEnabled === false && loaded.redJumpCount === 10 && loaded.yellowJumpCount === 0);
 check('legacy openOnSixOnly flag is kept in sync', loaded.openOnSixOnly === false && normalizeCustomRules({ pawnUnlock: 'SIX' }).openOnSixOnly === true);
-const merged = applyCustomRules({ ...base, pawnUnlock: 'SIX', pawnSpeedMs: 230, bonusOnCapture: true, friendlyKill: true }, loaded);
-check('saved rules override the setup defaults but keep unrelated rules', merged.pawnUnlock === 'FIVE' && merged.pawnSpeedMs === 307 && merged.friendlyKill === true && merged.bonusOnCapture === true);
+const merged = applyCustomRules({ ...base, pawnUnlock: 'SIX', pawnSpeedMs: 250, bonusOnCapture: true, friendlyKill: true }, loaded);
+check('saved rules override the setup defaults but keep unrelated rules', merged.pawnUnlock === 'FIVE' && merged.pawnSpeedMs === 333 && merged.friendlyKill === true && merged.bonusOnCapture === true);
 check('no saved rules -> setup rules are untouched', applyCustomRules(base, null) === base);
 check('counts above 10 / below 0 are clamped when saved', normalizeCustomRules({ freezeStarCount: 50, redJumpCount: -4 }).freezeStarCount === 10 && normalizeCustomRules({ redJumpCount: -4 }).redJumpCount === 0);
 clearCustomRules();

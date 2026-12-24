@@ -80,13 +80,16 @@ function applyMove(
   );
   const toStep = outcome.toStep;
   const enteredCorridor = !mustCircle && toStep >= 51 && toStep <= 55;
+  const leftBehind = outcome.leftBehindCapturedPawn;
   return world.map(p => {
     if (p.color === moverColor) {
       return {
         ...p,
         hasCaptured: p.hasCaptured || Boolean(captured),
         pawns: p.pawns.map(pw =>
-          pw.id === pawnId
+          leftBehind && pw.id === leftBehind.pawnId
+            ? { ...pw, step: -1, isHome: false, inHomeCorridor: false, isFrozen: false, frozenTurnsLeft: 0 }
+            : pw.id === pawnId
             ? {
                 ...pw,
                 step: toStep,
@@ -99,14 +102,17 @@ function applyMove(
         ),
       };
     }
+    const isKiller = Boolean(leftBehind && p.color === leftBehind.killerColor);
     if (captured && p.color === captured.playerColor) {
       return {
         ...p,
+        hasCaptured: p.hasCaptured || isKiller,
         pawns: p.pawns.map(pw =>
           pw.id === captured.pawnId ? { ...pw, step: -1, isHome: false, inHomeCorridor: false, isFrozen: false, frozenTurnsLeft: 0 } : pw
         ),
       };
     }
+    if (isKiller) return { ...p, hasCaptured: true };
     return p;
   });
 }

@@ -26,6 +26,9 @@ interface PassNPlaySetupScreenProps {
   onSelectTheme?: (theme: BoardTheme) => void;
 }
 
+/** Hammer, Top and Ninja read small at the picker size, so they are drawn larger in the token picker. */
+const LARGE_PICKER_TOKENS: TokenId[] = ['hammer', 'top', 'ninja'];
+
 const STORAGE_KEY_SUBMODE = 'ludo_pnp_submode';
 const STORAGE_KEY_TOKEN = 'ludo_pnp_token';
 
@@ -81,7 +84,7 @@ const TokenOption: React.FC<{
     <TokenPreviewSVG
       color="BLUE"
       tokenType={token.id}
-      className={`w-8 h-9 transition-transform duration-150 ${selected ? 'scale-110' : 'opacity-80'}`}
+      className={`${LARGE_PICKER_TOKENS.includes(token.id) ? 'w-11 h-12' : 'w-8 h-9'} transition-transform duration-150 ${selected ? 'scale-110' : 'opacity-80'}`}
     />
     {selected && (
       <span

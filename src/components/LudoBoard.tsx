@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Player, Pawn, PlayerColor, Coordinate, TurnPhase, BoardTheme, TokenId, GameRules } from '../types/ludo';
 import { 
   getPawnCoordinate, 
@@ -6,6 +6,8 @@ import {
 } from '../utils/boardCoordinates';
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap, Crown, Lock, Unlock } from 'lucide-react';
 import { TokenPreviewSVG, getCanonicalFamily, getTokenBoardLiftPx } from './TokenPreviewSVG';
+import { SmoothToken } from './SmoothToken';
+import { MotionKind, getUnlockMs } from '../utils/tokenMotion';
 
 interface LudoBoardProps {
   players: Player[];
@@ -19,6 +21,10 @@ interface LudoBoardProps {
     coord: Coordinate;
     isHopping: boolean;
     isRewinding?: boolean;
+    /** leaving the yard: slow high arc with a pop (see tokenMotion 'unlock') */
+    isUnlocking?: boolean;
+    /** duration of this one move; defaults to the pawn speed */
+    durationMs?: number;
   } | null;
   onPawnClick: (pawnId: number) => void;
   theme?: BoardTheme;
@@ -34,6 +40,11 @@ interface LudoBoardProps {
   unlockedPlayerColor?: PlayerColor | null;
 }
 
+/** Cells of the shared outer track ("common columns"), as "row-col" keys. */
+const COMMON_TRACK_KEYS = new Set(GLOBAL_TRACK.map(c => `${c.row}-${c.col}`));
+/** Offsets (px) of the tiny sparkle dots around the landing point. */
+const SPARKLE_DOTS: [number, number][] = [[-7, -2], [7, -3], [-3, 5], [4, 5], [0, -6]];
+
 export const LudoBoard: React.FC<LudoBoardProps> = ({
   players,
   activePlayer,
@@ -48,7 +59,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
   dualJumpIndices,
   movablePlayerId,
   selectedTokenId,
-  pawnSpeedMs = 230,
+  pawnSpeedMs = 250,
   rules,
   unlockedPlayerColor = null,
 }) => {
@@ -201,6 +212,24 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
   }, [players]);
 
   const getQuadrantConfig = (color: PlayerColor) => quadrantConfigs[color];
+
+  // Faint sparkle under the token each time it lands on a cell of the common track (not yard, home column or rewind).
+  const [sparkles, setSparkles] = useState<{ id: number; row: number; col: number; delayMs: number }[]>([]);
+  const sparkleId = useRef(0);
+  const sparkleTimers = useRef<number[]>([]);
+  useEffect(() => {
+    if (!animatingPawn || animatingPawn.isRewinding || !animatingPawn.isHopping) return;
+    const { row, col } = animatingPawn.coord;
+    if (!COMMON_TRACK_KEYS.has(`${row}-${col}`)) return;
+    const ms = animatingPawn.durationMs ?? pawnSpeedMs;
+    // appear as the token touches down: travel ends at ~86 % of a hop, ~80 % of an unlock jump
+    const delayMs = Math.round(ms * (animatingPawn.isUnlocking ? 0.8 : 0.82));
+    const id = ++sparkleId.current;
+    setSparkles(prev => [...prev.slice(-5), { id, row, col, delayMs }]);
+    const timer = window.setTimeout(() => setSparkles(prev => prev.filter(sp => sp.id !== id)), delayMs + 650);
+    sparkleTimers.current.push(timer);
+  }, [animatingPawn?.coord.row, animatingPawn?.coord.col, animatingPawn?.isHopping]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => sparkleTimers.current.forEach(t => clearTimeout(t)), []);
 
   const redConfig = quadrantConfigs['RED'];
   const greenConfig = quadrantConfigs['GREEN'];
@@ -417,6 +446,15 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
         { x: 4, y: 2, scale: 0.85 },
       ];
       return offsets[index] || { x: 0, y: 0, scale: 0.85 };
+    }
+    if (total === 3) {
+      // Pair + opponent sharing one box: a small triangle so all three stay inside the box together
+      const offsets = [
+        { x: -5, y: 4, scale: 0.7 },
+        { x: 5, y: 4, scale: 0.7 },
+        { x: 0, y: -5, scale: 0.7 },
+      ];
+      return offsets[index] || { x: 0, y: 0, scale: 0.7 };
     }
     const gridOffsets = [
       { x: -5, y: -5, scale: 0.65 },
@@ -951,27 +989,33 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
             });
           })}
 
-          {/* Actively Animating Pawn (Hopping along trajectory or Rewinding to Yard Base) */}
+          {/* Actively Animating Pawn (hop / unlock / capture rewind): GPU transform keyframes via SmoothToken */}
           {animatingPawn && (() => {
             const animHex = getQuadrantConfig(animatingPawn.color).seatColor;
             const animPlayer = players.find(p => p.color === animatingPawn.color);
+            const kind: MotionKind = animatingPawn.isRewinding
+              ? 'rewind'
+              : animatingPawn.isUnlocking
+                ? 'unlock'
+                : 'hop';
+            const durationMs = animatingPawn.durationMs
+              ?? (kind === 'unlock' ? getUnlockMs(pawnSpeedMs) : kind === 'rewind' ? 40 : pawnSpeedMs);
 
             return (
-              <div
-                style={{
-                  left: `${((animatingPawn.coord.col + 0.5) / 15) * 100}%`,
-                  top: `${((animatingPawn.coord.row + 0.5) / 15) * 100}%`,
-                  transform: `translate(-50%, -58%) translateY(${-getTokenBoardLiftPx(animPlayer?.tokenId || selectedTokenId, 'track')}px)`,
-                  zIndex: 60,
-                  transition: animatingPawn.isRewinding
-                    ? 'left 40ms linear, top 40ms linear'
-                    : `left ${pawnSpeedMs}ms cubic-bezier(0.25, 1, 0.5, 1), top ${pawnSpeedMs}ms cubic-bezier(0.25, 1, 0.5, 1)`,
-                }}
-                className="absolute pointer-events-none"
+              <SmoothToken
+                key={`${animatingPawn.color}-${animatingPawn.pawnId}`}
+                x={((animatingPawn.coord.col + 0.5) / 15) * 100}
+                y={((animatingPawn.coord.row + 0.5) / 15) * 100}
+                kind={kind}
+                durationMs={durationMs}
+                arcPx={11}
+                zIndex={60}
               >
                 <div
-                  key={`${animatingPawn.coord.row}-${animatingPawn.coord.col}`}
-                  className={!animatingPawn.isRewinding && animatingPawn.isHopping ? 'pawn-hop' : ''}
+                  className="absolute left-0 top-0"
+                  style={{
+                    transform: `translate(-50%, -58%) translateY(${-getTokenBoardLiftPx(animPlayer?.tokenId || selectedTokenId, 'track')}px)`,
+                  }}
                 >
                   <TokenPreviewSVG
                     tokenType={animPlayer?.tokenId || selectedTokenId || 'pin'}
@@ -981,9 +1025,54 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                     spinRing={false}
                   />
                 </div>
-              </div>
+              </SmoothToken>
             );
           })()}
+
+          {/* Landing sparkles on the common track: a soft glow and a few tiny twinkles under the token */}
+          {sparkles.map(sp => (
+            <div
+              key={sp.id}
+              className="absolute pointer-events-none"
+              style={{
+                left: `${((sp.col + 0.5) / 15) * 100}%`,
+                top: `${((sp.row + 0.5) / 15) * 100}%`,
+                width: 0,
+                height: 0,
+                zIndex: 58,
+              }}
+            >
+              <span className="track-sparkle-glow" style={{ animationDelay: `${sp.delayMs}ms` }} />
+              {SPARKLE_DOTS.map(([dx, dy], i) => (
+                <span
+                  key={i}
+                  className="track-sparkle-dot"
+                  style={{
+                    ['--sx' as string]: `${dx}px`,
+                    ['--sy' as string]: `${dy}px`,
+                    animationDelay: `${sp.delayMs + i * 25}ms`,
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+
+          {/* Unlock burst: a ring in the player's colour opens on the start cell as the token lands */}
+          {animatingPawn?.isUnlocking && (
+            <div
+              key={`unlock-ring-${animatingPawn.color}-${animatingPawn.pawnId}`}
+              className="absolute pointer-events-none unlock-ring"
+              style={{
+                left: `${((animatingPawn.coord.col + 0.5) / 15) * 100}%`,
+                top: `${((animatingPawn.coord.row + 0.5) / 15) * 100}%`,
+                width: `${100 / 15}%`,
+                aspectRatio: '1 / 1',
+                zIndex: 59,
+                color: players.find(p => p.color === animatingPawn.color)?.tokenColorHex || getQuadrantConfig(animatingPawn.color).seatColor,
+                animationDelay: `${Math.round((animatingPawn.durationMs ?? getUnlockMs(pawnSpeedMs)) * 0.78)}ms`,
+              }}
+            />
+          )}
         </div>
 
       </div>

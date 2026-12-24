@@ -61,6 +61,7 @@ import {
 import { applyCustomRules, loadCustomRules } from './utils/customSettings';
 import { createPRNG } from './engine/rng';
 import { MoreVertical, LogOut, Unlock, UserMinus } from 'lucide-react';
+import { getUnlockMs } from './utils/tokenMotion';
 import { SavedGame } from './types/ludo';
 
 const appRng = createPRNG(Date.now() ^ 0xa5a5a5a5);
@@ -346,7 +347,7 @@ export const App: React.FC = () => {
       bonusOnCapture: true,
       bonusOnHomeReach: true,
       safeZoneMode: 'standard',
-      pawnSpeedMs: 230,
+      pawnSpeedMs: 250,
       autoMoveSingleLegal: true,
       freezeStarsEnabled: true,
       jumpIconEnabled: true,
@@ -586,6 +587,8 @@ export const App: React.FC = () => {
     coord: Coordinate;
     isHopping: boolean;
     isRewinding?: boolean;
+    isUnlocking?: boolean;
+    durationMs?: number;
   } | null>(null);
 
   const activePlayer = players[activePlayerIndex];
@@ -706,18 +709,23 @@ export const App: React.FC = () => {
     // Brief frame pause so browser renders initial position before CSS transition starts
     await new Promise(res => setTimeout(res, 25));
 
-    // Traverse each cell along the trajectory
+    // Traverse each cell along the trajectory. Leaving the yard is one slow, high "unlock" jump onto the start cell.
+    const isUnlockMove = outcome.fromStep === -1;
     for (let i = 0; i < stepPath.length; i++) {
       const targetCoord = stepPath[i];
+      const unlocking = isUnlockMove && i === 0;
+      const stepMs = unlocking ? getUnlockMs(rules.pawnSpeedMs) : rules.pawnSpeedMs;
       setAnimatingPawn({
         color: controllingPlayer.color,
         pawnId,
         coord: targetCoord,
         isHopping: true,
+        isUnlocking: unlocking,
+        durationMs: stepMs,
       });
 
-      soundEngine.playPawnStep();
-      await new Promise(res => setTimeout(res, rules.pawnSpeedMs));
+      if (!unlocking) soundEngine.playPawnStep();
+      await new Promise(res => setTimeout(res, stepMs));
     }
 
     // Rule 2: Jump Icon landed on / used -> remove immediately and schedule 2-3 minute random respawn
@@ -865,24 +873,8 @@ export const App: React.FC = () => {
       }
     }
 
-    // Capture Rewind Animation: Victim token retraces exact path back to base
-    if (effectiveCaptured) {
-      soundEngine.playCaptureSound();
-      setNotification(`💥 Captured ${effectiveCaptured.playerColor} token! Bonus Roll!`);
-
-      // Quick Mode Home Column Unlock animation on first capture:
-      if (rules.mustCaptureToEnterHome && !controllingPlayer.hasCaptured) {
-        soundEngine.playPawnUnlock();
-        setHomeUnlockAnimation({
-          color: controllingPlayer.color,
-          playerName: controllingPlayer.name,
-        });
-        setTimeout(() => {
-          setHomeUnlockAnimation(null);
-        }, 2200);
-      }
-
-      const victim = effectiveCaptured;
+    // Capture Rewind Animation helper: victim token retraces its path back to the yard, then is reset in state
+    const rewindCapturedPawn = async (victim: { playerColor: PlayerColor; pawnId: number; step: number }) => {
       const victimPlayer = players.find(p => p.color === victim.playerColor);
       const victimPawnObj = victimPlayer?.pawns.find(p => p.id === victim.pawnId);
       const victimCoord = getPawnCoordinate(
@@ -921,6 +913,7 @@ export const App: React.FC = () => {
           coord: targetCoord,
           isHopping: false,
           isRewinding: true,
+          durationMs: rewindStepMs,
         });
 
         soundEngine.playRewindStep(i, returnPath.length);
@@ -929,7 +922,7 @@ export const App: React.FC = () => {
 
       // Landed safely back into its dedicated yard base socket
       soundEngine.playPawnUnlock();
-      await new Promise(res => setTimeout(res, rules.pawnSpeedMs || 230));
+      await new Promise(res => setTimeout(res, rules.pawnSpeedMs || 250));
 
       // Reset captured victim pawn in players state
       updatedPlayers = updatedPlayers.map(p => {
@@ -948,6 +941,39 @@ export const App: React.FC = () => {
 
       setPlayers(updatedPlayers);
       setAnimatingPawn(null);
+    };
+
+    // Capture Rewind Animation: Victim token retraces exact path back to base
+    if (effectiveCaptured) {
+      soundEngine.playCaptureSound();
+      setNotification(`💥 Captured ${effectiveCaptured.playerColor} token! Bonus Roll!`);
+
+      // Quick Mode Home Column Unlock animation on first capture:
+      if (rules.mustCaptureToEnterHome && !controllingPlayer.hasCaptured) {
+        soundEngine.playPawnUnlock();
+        setHomeUnlockAnimation({
+          color: controllingPlayer.color,
+          playerName: controllingPlayer.name,
+        });
+        setTimeout(() => {
+          setHomeUnlockAnimation(null);
+        }, 2200);
+      }
+
+      await rewindCapturedPawn(effectiveCaptured);
+    }
+
+    // Pair rule: moving one token off a box it shared with an opponent leaves the other one alone there -> it is killed
+    const leftBehind = outcome.leftBehindCapturedPawn;
+    if (leftBehind) {
+      const killerName = players.find(p => p.color === leftBehind.killerColor)?.name ?? leftBehind.killerColor;
+      soundEngine.playCaptureSound();
+      setNotification(`💥 ${killerName} killed the ${leftBehind.playerColor} token left alone on the box!`);
+      await rewindCapturedPawn(leftBehind);
+      updatedPlayers = updatedPlayers.map(p =>
+        p.color === leftBehind.killerColor ? { ...p, hasCaptured: true } : p
+      );
+      setPlayers(updatedPlayers);
     }
 
     // Check game termination condition
@@ -1216,7 +1242,7 @@ export const App: React.FC = () => {
     const effectiveRules: GameRules = {
       ...withCustom,
       mustCaptureToEnterHome: (mode === 'QUICK_MODE' || gameMode === 'QUICK_MODE') ? true : withCustom.mustCaptureToEnterHome,
-      pawnSpeedMs: withCustom.pawnSpeedMs || 230,
+      pawnSpeedMs: withCustom.pawnSpeedMs || 250,
     };
     setRules(effectiveRules);
     setGameMode(mode);
@@ -1601,7 +1627,7 @@ export const App: React.FC = () => {
                 bonusOnCapture: true,
                 bonusOnHomeReach: true,
                 safeZoneMode: 'standard',
-                pawnSpeedMs: 230,
+                pawnSpeedMs: 250,
                 autoMoveSingleLegal: true,
                 friendlyKill: true,
                 oneTokenOut: false,

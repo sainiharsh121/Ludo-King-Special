@@ -242,10 +242,13 @@ export const COLOR_CONFIG_PALETTE: Record<PlayerColor, {
  * The hammer has no pedestal ring, so its handle ends lower than the pin's ring does and would hang below the board cell
  * (or the yard socket). On the board it is lifted by these many px so its base sits inside the box (it may rise slightly above).
  */
-export const getTokenBoardLiftPx = (tokenId: TokenId | undefined, where: 'track' | 'yard'): number => {
-  if (tokenId !== 'hammer') return 0;
-  return where === 'track' ? 4 : 7;
+export const getTokenBoardLiftPx = (_tokenId: TokenId | undefined, _where: 'track' | 'yard'): number => {
+  // Every non-pin token now stands on its own ground ring, centred in the box, so no extra lift is needed.
+  return 0;
 };
+
+/** Non-pin tokens are drawn at this scale so they sit neatly on their ground ring inside the box. */
+const SMALL_TOKEN_SCALE = 0.82;
 
 /** Duration (ms) of one full turn of the pin token's pedestal ring while it is the owner's turn. */
 export const PIN_RING_SPIN_MS = 2400;
@@ -278,10 +281,23 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
     : null;
   const activeAccent = matchedOption ? matchedOption.accent : p.accent;
 
+  /**
+   * Faint ground ring drawn under the non-pin tokens. Its centre sits where the board puts the box centre,
+   * so the token visually snaps (like a magnet) to the middle of the box it stands in.
+   */
+  const groundRing = (cx: number, cy: number, r: number, width: number) => (
+    <g pointerEvents="none">
+      <circle cx={cx} cy={cy} r={r} fill={activeFill} fillOpacity="0.16" stroke={P.CHARCOAL} strokeOpacity="0.35" strokeWidth={width + 1.2} />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={activeFill} strokeOpacity="0.75" strokeWidth={width} />
+    </g>
+  );
+
   switch (tokenType) {
     case 'disc':
       return (
-        <svg viewBox="0 0 34 34" className={`${className} filter drop-shadow`}>
+        <svg viewBox="0 0 34 34" overflow="visible" className={`${className} filter drop-shadow`}>
+          {groundRing(17, 20.2, 14.6, 1.6)}
+          <g transform={`translate(17 20.2) scale(${SMALL_TOKEN_SCALE}) translate(-17 -17)`}>
           {/* Outer charcoal border */}
           <circle cx="17" cy="17" r="16" fill={P.CHARCOAL} />
           {/* Outer color ring */}
@@ -326,12 +342,15 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
             strokeWidth="0.8"
             strokeLinejoin="round"
           />
+          </g>
         </svg>
       );
 
     case 'hammer':
       return (
-        <svg viewBox="0 0 32 40" className={`${className} filter drop-shadow`}>
+        <svg viewBox="0 0 32 40" overflow="visible" className={`${className} filter drop-shadow`}>
+          {groundRing(16, 23.2, 6.6, 2.2)}
+          <g transform={`translate(16 27) scale(${SMALL_TOKEN_SCALE}) translate(-16 -38)`}>
           {/* Hammerhead in player color with charcoal outline */}
           <rect
             x="4"
@@ -377,12 +396,15 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
             stroke={P.CHARCOAL}
             strokeWidth="1"
           />
+          </g>
         </svg>
       );
 
     case 'top':
       return (
-        <svg viewBox="0 0 32 40" className={`${className} filter drop-shadow`}>
+        <svg viewBox="0 0 32 40" overflow="visible" className={`${className} filter drop-shadow`}>
+          {groundRing(16, 23.2, 6.6, 2.2)}
+          <g transform={`translate(16 27) scale(${SMALL_TOKEN_SCALE}) translate(-16 -37)`}>
           {/* Top handle peg in bright gold */}
           <rect x="14.5" y="3" width="3" height="4" rx="1" fill={P.GOLD_ACCENT} stroke={P.CHARCOAL} strokeWidth="0.8" />
           {/* Canopy saucer rim in player color */}
@@ -413,12 +435,15 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
           <path d="M13 28 Q16 30 19 28" stroke={P.WHITE_SILVER} strokeWidth="0.8" fill="none" opacity="0.85" />
           {/* Sharp metallic needle tip in vivid purple */}
           <polygon points="14.5,33 17.5,33 16,37" fill={P.VIVID_PURPLE} stroke={P.CHARCOAL} strokeWidth="0.8" />
+          </g>
         </svg>
       );
 
     case 'ninja':
       return (
-        <svg viewBox="0 0 32 40" className={`${className} filter drop-shadow`}>
+        <svg viewBox="0 0 32 40" overflow="visible" className={`${className} filter drop-shadow`}>
+          {groundRing(16, 23.2, 6.6, 2.2)}
+          <g transform={`translate(16 27) scale(${SMALL_TOKEN_SCALE}) translate(-16 -33)`}>
           {/* Ninja head in charcoal */}
           <circle cx="16" cy="16" r="13" fill={P.CHARCOAL} stroke={P.CHARCOAL} strokeWidth="1" />
           {/* Ninja colored headband */}
@@ -430,6 +455,7 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
           <ellipse cx="20" cy="16.5" rx="2.5" ry="1.2" fill={P.WHITE_SILVER} />
           {/* Ninja collar in accent */}
           <path d="M10 27 L16 33 L22 27 Z" fill={activeAccent} stroke={P.CHARCOAL} strokeWidth="1" />
+          </g>
         </svg>
       );
 

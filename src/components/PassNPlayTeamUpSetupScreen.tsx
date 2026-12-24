@@ -289,7 +289,7 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
       bonusOnCapture: true,
       bonusOnHomeReach: true,
       safeZoneMode: 'standard',
-      pawnSpeedMs: 230,
+      pawnSpeedMs: 250,
       autoMoveSingleLegal: true,
       friendlyKill,
       oneTokenOut,

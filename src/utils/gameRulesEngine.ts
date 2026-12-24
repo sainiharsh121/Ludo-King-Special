@@ -26,6 +26,32 @@ export interface MoveOutcome {
     pawnId: number;
     step: number;
   } | null;
+  /**
+   * Pair rule: the mover had 2 tokens on a box that an opponent token was sharing with them. Moving one away
+   * leaves a lone token next to the opponent, and that lone token is killed (sent back to the yard).
+   * playerColor is the mover's own colour; killerColor is the opponent whose token stays on the box.
+   */
+  leftBehindCapturedPawn?: {
+    playerColor: PlayerColor;
+    pawnId: number;
+    step: number;
+    killerColor: PlayerColor;
+  } | null;
+}
+
+/** True when a pawn stands on the shared outer track (not in the yard, home column or home). */
+function isPawnOnOuterTrack(pawn: Pawn): boolean {
+  return pawn.step >= 0 && (pawn.step <= 50 || (pawn.step === 51 && !pawn.inHomeCorridor)) && !pawn.isHome;
+}
+
+/**
+ * Pair rule: an opponent that has 2 or more of its own tokens on a box forms a pair there. A token landing on
+ * that box captures none of them; it simply joins the box and all of them share it.
+ */
+function countPlayerPawnsOnCell(player: Player, globalIdx: number, excludePawnId?: number): Pawn[] {
+  return player.pawns.filter(
+    pw => pw.id !== excludePawnId && isPawnOnOuterTrack(pw) && stepToGlobalIndex(player.color, pw.step) === globalIdx
+  );
 }
 
 /** Dice rolls that open a token from the yard under the given rules. */
@@ -176,8 +202,11 @@ export function calculateMoveOutcome(
         continue;
       }
 
+      // Pair rule: 2+ tokens of this opponent on the box cannot be captured; the mover just joins them.
+      if (countPlayerPawnsOnCell(opponent, landingGlobalIdx).length >= 2) continue;
+
       for (const oppPawn of opponent.pawns) {
-        const oppOnTrack = oppPawn.step >= 0 && (oppPawn.step <= 50 || (oppPawn.step === 51 && !oppPawn.inHomeCorridor)) && !oppPawn.isHome;
+        const oppOnTrack = isPawnOnOuterTrack(oppPawn);
         if (oppOnTrack) {
           const oppGlobalIdx = stepToGlobalIndex(opponent.color, oppPawn.step);
           if (oppGlobalIdx === landingGlobalIdx) {
@@ -250,9 +279,10 @@ export function calculateMoveOutcome(
           if (opponent.color === activePlayer.color || opponent.rank !== null) continue;
           const isTeammate = Boolean(activePlayer.team && opponent.team && activePlayer.team === opponent.team);
           if (isTeammate && rules.friendlyKill === false) continue;
+          if (countPlayerPawnsOnCell(opponent, jumpLandingGlobalIdx).length >= 2) continue;
 
           for (const oppPawn of opponent.pawns) {
-            const oppOnTrack = oppPawn.step >= 0 && (oppPawn.step <= 50 || (oppPawn.step === 51 && !oppPawn.inHomeCorridor)) && !oppPawn.isHome;
+            const oppOnTrack = isPawnOnOuterTrack(oppPawn);
             if (oppOnTrack) {
               const oppGlobalIdx = stepToGlobalIndex(opponent.color, oppPawn.step);
               if (oppGlobalIdx === jumpLandingGlobalIdx) {
@@ -268,6 +298,33 @@ export function calculateMoveOutcome(
             }
           }
           if (jumpCapturedPawn) break;
+        }
+      }
+    }
+  }
+
+  // Pair rule, second half: moving one token off a shared box leaves the other one alone with the opponent,
+  // and that lone token is killed. Only on boxes that are not safe cells.
+  let leftBehindCapturedPawn: MoveOutcome['leftBehindCapturedPawn'] = null;
+  if (isPawnOnOuterTrack(pawn)) {
+    const fromGlobalIdx = stepToGlobalIndex(activePlayer.color, fromStep);
+    if (fromGlobalIdx !== null && fromGlobalIdx !== undefined && !isSafeGlobalCell(fromGlobalIdx, rules.safeZoneMode)) {
+      const stayingBehind = countPlayerPawnsOnCell(activePlayer, fromGlobalIdx, pawnId);
+      if (stayingBehind.length === 1) {
+        const lone = stayingBehind[0];
+        const killer = players.find(opponent => {
+          if (opponent.color === activePlayer.color || opponent.rank !== null || opponent.isActive === false) return false;
+          const isTeammate = Boolean(activePlayer.team && opponent.team && activePlayer.team === opponent.team);
+          if (isTeammate && rules.friendlyKill === false) return false;
+          return countPlayerPawnsOnCell(opponent, fromGlobalIdx).length > 0;
+        });
+        if (killer) {
+          leftBehindCapturedPawn = {
+            playerColor: activePlayer.color,
+            pawnId: lone.id,
+            step: lone.step,
+            killerColor: killer.color,
+          };
         }
       }
     }
@@ -307,6 +364,7 @@ export function calculateMoveOutcome(
     jumpToStep,
     jumpCapturedPawn,
     jumpEnteredCorridor,
+    leftBehindCapturedPawn,
   };
 }
 

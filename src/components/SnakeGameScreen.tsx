@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MoreVertical, LogOut, UserMinus } from 'lucide-react';
 import { Player, PlayerColor } from '../types/ludo';
 import { TokenPreviewSVG } from './TokenPreviewSVG';
+import { SmoothToken } from './SmoothToken';
+import { MotionKind } from '../utils/tokenMotion';
 import { SnakeBoardView } from './SnakeBoardView';
 import { SnakePlayerHUD, HudSlot } from './SnakePlayerHUD';
 import { SnakeGameOverModal, SnakeResultRow } from './SnakeGameOverModal';
@@ -34,6 +36,8 @@ const SLOTS: Record<SnakePlayerCount, HudSlot[]> = {
 };
 
 const HOP_MS = 230;
+/** Entering the board from the waiting lane: one slow, high jump onto START. */
+const ENTER_MS = 620;
 const LADDER_MS = 700;
 const SNAKE_MS = 850;
 
@@ -83,7 +87,8 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
   const [game, setGame] = useState<SnakeGameState>(() => startGame(getBoard(boardId), count, loadSnakeRules(), rng));
   const [shownBoard, setShownBoard] = useState<BoardLayout>(game.board);
   const [shown, setShown] = useState<number[]>(() => game.players.map(p => p.position));
-  const [glideMs, setGlideMs] = useState(HOP_MS);
+  /** How the moving seat travels on its next position change; every other seat just glides out of the way. */
+  const [motion, setMotion] = useState<{ seat: number; kind: MotionKind; ms: number }>({ seat: -1, kind: 'hop', ms: HOP_MS });
   const [diceValue, setDiceValue] = useState(1);
   const [isRolling, setIsRolling] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -108,32 +113,30 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
 
   const setSeatPos = (seat: number, square: number) => setShown(prev => prev.map((p, i) => (i === seat ? square : p)));
 
-  /** The board elements of the tokens, so the screen can wait until a token has really arrived. */
-  const tokenEls = useRef<Record<number, HTMLDivElement | null>>({});
+  /** Pending "token arrived" waiters per seat, resolved by SmoothToken when the seat's move animation finishes. */
+  const arriveWaiters = useRef<Record<number, (() => void)[]>>({});
+  const onArrive = (seat: number) => {
+    const list = arriveWaiters.current[seat] ?? [];
+    arriveWaiters.current[seat] = [];
+    list.forEach(resolve => resolve());
+  };
 
   /**
-   * Waits until the seat's token has finished gliding (its CSS transition ends) instead of trusting a timer alone:
-   * on a slow phone the glide runs late, and a bare timer would pass the turn (dice box) while the token is still moving.
-   * Falls back to a timer if no transition event ever arrives.
+   * Waits until the seat's token has really finished its move (the animation's finish), instead of trusting a timer
+   * alone: on a slow phone the move runs late, and a bare timer would pass the turn while the token is still moving.
+   * Falls back to a timer if no arrival ever comes.
    */
   const waitGlide = (seat: number, ms: number) =>
     new Promise<void>(resolve => {
-      const el = tokenEls.current[seat];
-      const started = performance.now();
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
         clearTimeout(fallback);
-        el?.removeEventListener('transitionend', onEnd);
         resolve();
       };
-      const onEnd = (e: TransitionEvent) => {
-        // ignore a stray end of an earlier, shorter transition
-        if (e.target === el && (e.propertyName === 'left' || e.propertyName === 'top') && performance.now() - started >= ms * 0.7) finish();
-      };
-      const fallback = setTimeout(finish, ms + 2500);
-      el?.addEventListener('transitionend', onEnd);
+      const fallback = setTimeout(finish, ms + 1500);
+      (arriveWaiters.current[seat] ??= []).push(finish);
     });
 
   /** Plays the steps one after another, then settles the screen on the engine's final state. */
@@ -142,14 +145,14 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
       if (!alive.current) return;
       switch (step.type) {
         case 'enter':
-          setGlideMs(HOP_MS);
+          setMotion({ seat: step.seat, kind: 'unlock', ms: ENTER_MS });
           setSeatPos(step.seat, 1);
-          await waitGlide(step.seat, HOP_MS);
+          await waitGlide(step.seat, ENTER_MS);
           soundEngine.playPawnStep(); // the step sound lands with the token
           await sleep(60);
           break;
         case 'hop':
-          setGlideMs(HOP_MS);
+          setMotion({ seat: step.seat, kind: 'hop', ms: HOP_MS });
           for (let i = 0; i < step.path.length; i++) {
             if (!alive.current) return;
             setSeatPos(step.seat, step.path[i]);
@@ -163,7 +166,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
           break;
         case 'slide': {
           const ms = step.kind === 'ladder' ? LADDER_MS : SNAKE_MS;
-          setGlideMs(ms);
+          setMotion({ seat: step.seat, kind: 'slide', ms });
           setSeatPos(step.seat, step.to);
           await nextPaint(); // sound starts with the first visible movement
           if (step.kind === 'ladder') soundEngine.playSafeStarSound();
@@ -173,6 +176,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
           break;
         }
         case 'remove':
+          setMotion({ seat: step.seat, kind: 'glide', ms: 420 });
           setSeatPos(step.seat, 0);
           await sleep(220);
           break;
@@ -248,7 +252,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
     setGame(next);
     setShownBoard(next.board);
     setShown(next.players.map(p => p.position));
-    setGlideMs(HOP_MS);
+    setMotion({ seat: -1, kind: 'hop', ms: HOP_MS });
     setDiceValue(1);
     setGameOverOpen(false);
     setBusy(false);
@@ -359,37 +363,41 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
               const pos = tokenPlacement(t.seat, t.square);
               const isTurn = game.status === 'playing' && game.current === t.seat;
               const frozen = game.players[t.seat].skipNext && t.square > 0;
-              const waitingToStart = t.square === 0;
               return (
-                <div
+                <SmoothToken
                   key={t.seat}
-                  ref={el => { tokenEls.current[t.seat] = el; }}
-                  className="absolute"
-                  style={{
-                    left: `${pos.x}%`,
-                    top: `${pos.y}%`,
-                    width: `${waitingToStart ? TOKEN_W * (1 - LANE) : TOKEN_W * (1 - LANE)}%`,
-                    aspectRatio: '6 / 7',
-                    transform: 'translate(-50%, -62%)',
-                    transition: `left ${glideMs}ms ease-in-out, top ${glideMs}ms ease-in-out`,
-                    zIndex: isTurn ? 30 : 20 + t.seat,
-                  }}
+                  x={pos.x}
+                  y={pos.y}
+                  kind={motion.seat === t.seat ? motion.kind : 'glide'}
+                  durationMs={motion.seat === t.seat ? motion.ms : HOP_MS}
+                  arcPx={9}
+                  zIndex={motion.seat === t.seat ? 40 : isTurn ? 30 : 20 + t.seat}
+                  onArrive={() => onArrive(t.seat)}
                 >
                   <div
-                    key={t.square}
-                    className="w-full h-full snake-token-hop"
+                    className="absolute left-0 top-0"
                     style={{
-                      filter: frozen
-                        ? 'drop-shadow(0 0 3px #7dd3fc) drop-shadow(0 0 1px #e0f2fe) saturate(0.55) brightness(1.15)'
-                        : isTurn ? 'drop-shadow(0 0 3px var(--accent-gold))' : 'drop-shadow(0 1px 1px rgba(0,0,0,0.6))',
+                      // the moving point is 0x0, so size the token from the board area's width (--layer-w)
+                      width: `calc(var(--layer-w) * ${(TOKEN_W * (1 - LANE)) / 100})`,
+                      aspectRatio: '6 / 7',
+                      transform: 'translate(-50%, -62%)',
                     }}
                   >
-                    <TokenPreviewSVG tokenType={setup.token} color={SEAT_COLORS[t.seat]} customHex={setup.hexes[t.seat]} className="w-full h-full" />
+                    <div
+                      className="w-full h-full"
+                      style={{
+                        filter: frozen
+                          ? 'drop-shadow(0 0 3px #7dd3fc) drop-shadow(0 0 1px #e0f2fe) saturate(0.55) brightness(1.15)'
+                          : isTurn ? 'drop-shadow(0 0 3px var(--accent-gold))' : 'drop-shadow(0 1px 1px rgba(0,0,0,0.6))',
+                      }}
+                    >
+                      <TokenPreviewSVG tokenType={setup.token} color={SEAT_COLORS[t.seat]} customHex={setup.hexes[t.seat]} className="w-full h-full" />
+                    </div>
+                    {frozen && (
+                      <img src="/freeze_crystal.png" alt="" className="absolute -right-1/3 -bottom-1/4 w-[70%] animate-pulse" draggable={false} />
+                    )}
                   </div>
-                  {frozen && (
-                    <img src="/freeze_crystal.png" alt="" className="absolute -right-1/3 -bottom-1/4 w-[70%] animate-pulse" draggable={false} />
-                  )}
-                </div>
+                </SmoothToken>
               );
             })}
           </div>

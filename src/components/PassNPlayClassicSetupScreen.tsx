@@ -300,7 +300,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
       bonusOnCapture: true,
       bonusOnHomeReach: true,
       safeZoneMode: 'standard',
-      pawnSpeedMs: 230,
+      pawnSpeedMs: 250,
       autoMoveSingleLegal: true,
       oneTokenOut,
     };

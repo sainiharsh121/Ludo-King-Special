@@ -12,8 +12,8 @@ export const ADMIN_PROFILE_STORAGE_KEY = 'ludo_admin_profile';
 
 /** Hop speeds shown in the Custom Rules screen (ms per hop). 0.75x is slower than normal. */
 export const HOP_SPEED_OPTIONS = [
-  { label: '0.75x', ms: 307, hint: 'Relaxed (slower hops)' },
-  { label: '1x', ms: 230, hint: 'Normal (smooth hops)' },
+  { label: '0.75x', ms: 333, hint: 'Relaxed (slower hops)' },
+  { label: '1x', ms: 250, hint: 'Normal (smooth hops)' },
   { label: '2x Turbo', ms: 50, hint: 'Turbo Fast (quick matches)' },
 ] as const;
 
@@ -33,7 +33,7 @@ export const DEFAULT_CUSTOM_RULES: GameRules = {
   bonusOnCapture: true,
   bonusOnHomeReach: true,
   safeZoneMode: 'standard',
-  pawnSpeedMs: 230,
+  pawnSpeedMs: 250,
   autoMoveSingleLegal: true,
   freezeStarsEnabled: true,
   freezeStarCount: 4,
@@ -78,7 +78,10 @@ export function normalizeCustomRules(raw: Partial<GameRules>): Partial<GameRules
   if (out.freezeStarCount !== undefined) out.freezeStarCount = clampCount(out.freezeStarCount, 4);
   if (out.redJumpCount !== undefined) out.redJumpCount = clampCount(out.redJumpCount, 2);
   if (out.yellowJumpCount !== undefined) out.yellowJumpCount = clampCount(out.yellowJumpCount, 2);
-  if (out.pawnSpeedMs !== undefined && !(out.pawnSpeedMs > 0)) out.pawnSpeedMs = 230;
+  if (out.pawnSpeedMs !== undefined && !(out.pawnSpeedMs > 0)) out.pawnSpeedMs = 250;
+  // Normal speed moved from 230 to 250 ms (and 0.75x from 307 to 333): carry old saved choices over
+  if (out.pawnSpeedMs === 230) out.pawnSpeedMs = 250;
+  if (out.pawnSpeedMs === 307) out.pawnSpeedMs = 333;
   return out;
 }
 
