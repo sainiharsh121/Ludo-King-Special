@@ -33,11 +33,11 @@ export const SNAKE_TOKENS: { id: TokenId; name: string }[] = [
   { id: 'ninja', name: 'Cool Ninja' },
 ];
 
-export const SNAKE_THEMES: { id: BoardTheme; name: string; icon: string }[] = [
-  { id: 'classic', name: 'Classic Ludo', icon: '👑' },
-  { id: 'wood', name: 'Nature Forest', icon: '🦋' },
-  { id: 'royal', name: 'Egypt Pharaoh', icon: '🏺' },
-  { id: 'neon', name: 'Cyber Neon', icon: '💎' },
+export const SNAKE_THEMES: { id: BoardTheme; name: string }[] = [
+  { id: 'classic', name: 'Classic Ludo' },
+  { id: 'wood', name: 'Nature Forest' },
+  { id: 'royal', name: 'Egypt Pharaoh' },
+  { id: 'neon', name: 'Cyber Neon' },
 ];
 
 const PALETTE: string[] = NINE_TOKEN_COLORS.map(c => c.hex);

@@ -61,6 +61,7 @@ import {
 import { applyCustomRules, loadCustomRules, loadAdminProfile } from './utils/customSettings';
 import { recordMatch, MatchSeat } from './utils/playerStats';
 import { createAwardGuard } from './utils/awardOnce';
+import { THEME_PRICES, isThemeOwned, markThemeOwned } from './utils/themeShop';
 import { LevelUpModal } from './components/LevelUpModal';
 import { createPRNG } from './engine/rng';
 import { MoreVertical, LogOut, Unlock, UserMinus } from 'lucide-react';
@@ -1217,6 +1218,14 @@ export const App: React.FC = () => {
     return fresh;
   };
 
+  // Theme shop: spend coins through the wallet hook so the header updates, then save ownership.
+  const handleBuyTheme = (theme: BoardTheme): 'ok' | 'owned' | 'not-enough' => {
+    if (isThemeOwned(theme)) return 'owned';
+    if (!spendCoins(THEME_PRICES[theme])) return 'not-enough';
+    markThemeOwned(theme);
+    return 'ok';
+  };
+
   // Ludo game over: reward XP / coins once per match
   useEffect(() => {
     if (phase !== 'GAME_OVER' || !awardGuardRef.current(matchIdRef.current)) return;
@@ -1523,6 +1532,8 @@ export const App: React.FC = () => {
           onToggleSound={toggleSound}
           currentTheme={boardTheme}
           onSelectTheme={(t) => setBoardTheme(t)}
+          coins={coins}
+          onBuyTheme={handleBuyTheme}
         />
       ) : currentScreen === 'SNAKE_PAGE_2' ? (
         /* ==================== SNAKES & LADDERS: PAGE 2 (board selection) ==================== */
@@ -1562,6 +1573,8 @@ export const App: React.FC = () => {
           onToggleSound={toggleSound}
           currentTheme={boardTheme}
           onSelectTheme={(t) => setBoardTheme(t)}
+          coins={coins}
+          onBuyTheme={handleBuyTheme}
         />
       ) : currentScreen === 'PASS_N_PLAY_CLASSIC_SETUP' ? (
         /* ==================== 3. PAGE 5A: CLASSIC PLAYER SETUP (Image 1 Reference) ==================== */

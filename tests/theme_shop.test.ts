@@ -28,4 +28,14 @@ check(same(loadOwnedThemes(), ['classic']), 'broken saved data falls back to Cla
 store.set(OWNED_THEMES_STORAGE_KEY, JSON.stringify(['royal', 'gold', 42]));
 check(same(loadOwnedThemes(), ['classic', 'royal']), 'unknown saved ids are dropped');
 
+// ---- pickers use the shop ----
+const fs = await import('node:fs');
+const read = (f: string) => fs.readFileSync(f, 'utf8');
+const picker = read('src/components/ThemePicker.tsx');
+check(/THEME_PRICES/.test(picker) && /onBuyTheme/.test(picker) && /isThemeOwned/.test(picker), 'theme picker shows prices and buys through onBuyTheme');
+for (const f of ['src/components/PassNPlaySetupScreen.tsx', 'src/components/SnakePage1Screen.tsx']) {
+  check(/<ThemePicker/.test(read(f)), `${f} uses the shared theme picker`);
+}
+check(!/👑|🦋|🏺|💎/.test(read('src/components/PassNPlaySetupScreen.tsx') + read('src/utils/snakeSetup.ts')), 'theme lists use no emoji icons');
+
 console.log('\n🎉 All theme shop checks passed!');
