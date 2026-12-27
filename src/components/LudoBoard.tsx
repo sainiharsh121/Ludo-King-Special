@@ -6,6 +6,7 @@ import {
 } from '../utils/boardCoordinates';
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap, Crown, Lock, Unlock } from 'lucide-react';
 import { TokenPreviewSVG, getCanonicalFamily, getTokenBoardLiftPx } from './TokenPreviewSVG';
+import { FrozenIce } from './FrozenIce';
 import { SmoothToken } from './SmoothToken';
 import { MotionKind, getUnlockMs } from '../utils/tokenMotion';
 
@@ -25,6 +26,8 @@ interface LudoBoardProps {
     isUnlocking?: boolean;
     /** duration of this one move; defaults to the pawn speed */
     durationMs?: number;
+    /** capture rewind: every cell back to the yard socket, played as one continuous glide */
+    rewindPath?: Coordinate[];
   } | null;
   onPawnClick: (pawnId: number) => void;
   theme?: BoardTheme;
@@ -230,6 +233,32 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
     sparkleTimers.current.push(timer);
   }, [animatingPawn?.coord.row, animatingPawn?.coord.col, animatingPawn?.isHopping]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => sparkleTimers.current.forEach(t => clearTimeout(t)), []);
+
+  // Thaw: a token whose freeze ended on its own (still on the board, not killed) plays a short melt for ~450 ms.
+  const [thawing, setThawing] = useState<Set<string>>(() => new Set());
+  const prevFrozen = useRef<Set<string>>(new Set());
+  const thawTimers = useRef<number[]>([]);
+  useEffect(() => {
+    const nowFrozen = new Set<string>();
+    const thawed: string[] = [];
+    players.forEach(p => p.pawns.forEach(pw => {
+      const key = `${p.color}-${pw.id}`;
+      if (pw.isFrozen) nowFrozen.add(key);
+      else if (prevFrozen.current.has(key) && pw.step >= 0 && !pw.isHome) thawed.push(key);
+    }));
+    prevFrozen.current = nowFrozen;
+    if (thawed.length === 0) return;
+    setThawing(prev => new Set([...prev, ...thawed]));
+    const timer = window.setTimeout(() => {
+      setThawing(prev => {
+        const next = new Set(prev);
+        thawed.forEach(k => next.delete(k));
+        return next;
+      });
+    }, 460);
+    thawTimers.current.push(timer);
+  }, [players]);
+  useEffect(() => () => thawTimers.current.forEach(t => clearTimeout(t)), []);
 
   const redConfig = quadrantConfigs['RED'];
   const greenConfig = quadrantConfigs['GREEN'];
@@ -586,7 +615,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                     style={{ color: greenConfig.textColor }}
                   />
                 )}
-                {isArrowTop && (
+                {isArrowTop && !isFreezeStar && !isJumpIcon && (
                   <ArrowDown
                     className="w-4 h-4 stroke-[3] drop-shadow"
                     style={{ color: 'var(--grid-line)' }}
@@ -672,7 +701,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                     style={{ color: redConfig.textColor }}
                   />
                 )}
-                {isArrowLeft && (
+                {isArrowLeft && !isFreezeStar && !isJumpIcon && (
                   <ArrowRight
                     className="w-4 h-4 stroke-[3] drop-shadow"
                     style={{ color: 'var(--grid-line)' }}
@@ -779,7 +808,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                     style={{ color: yellowConfig.textColor }}
                   />
                 )}
-                {isArrowRight && (
+                {isArrowRight && !isFreezeStar && !isJumpIcon && (
                   <ArrowLeft
                     className="w-4 h-4 stroke-[3] drop-shadow"
                     style={{ color: 'var(--grid-line)' }}
@@ -865,7 +894,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                     style={{ color: blueConfig.textColor }}
                   />
                 )}
-                {isArrowBottom && (
+                {isArrowBottom && !isFreezeStar && !isJumpIcon && (
                   <ArrowUp
                     className="w-4 h-4 stroke-[3] drop-shadow"
                     style={{ color: 'var(--grid-line)' }}
@@ -950,39 +979,37 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                       isLegal ? 'cursor-pointer pawn-movable' : ''
                     }`}
                   >
-                    {/* Frozen Ice Badge (Rule 1: Freeze Star effect) */}
-                    {pawn.isFrozen && (
-                      <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none whitespace-nowrap animate-pulse">
-                        <div
-                          className="font-black text-[8px] sm:text-[9px] px-1.5 py-0.2 rounded-full shadow-lg flex items-center gap-0.5 border"
-                          style={{
-                            backgroundColor: 'var(--seat-blue)',
-                            color: 'var(--text-light)',
-                            borderColor: 'var(--grid-line)',
-                          }}
-                        >
-                          <span>🧊</span>
-                          <span>FROZEN</span>
+                    {/* Token Graphic: a frozen token is drawn as a block of ice (no label above it) */}
+                    {(() => {
+                      const tokenType = item.player.tokenId || selectedTokenId || 'pin';
+                      const sizeCls = 'w-[36px] h-[42px] sm:w-[31px] sm:h-[36px]';
+                      const isThawing = !pawn.isFrozen && thawing.has(`${player.color}-${pawn.id}`);
+                      return (
+                        <div className="relative">
+                          <div
+                            className={pawn.isFrozen ? 'frozen-token-body' : ''}
+                            style={pawn.isFrozen ? undefined : { filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.45))' }}
+                          >
+                            <TokenPreviewSVG
+                              tokenType={tokenType}
+                              color={item.player.color}
+                              customHex={colorHex}
+                              className={sizeCls}
+                              spinRing={isLegal}
+                            />
+                          </div>
+                          {(pawn.isFrozen || isThawing) && (
+                            <FrozenIce
+                              phase={pawn.isFrozen ? 'frozen' : 'thaw'}
+                              tokenType={tokenType}
+                              color={item.player.color}
+                              customHex={colorHex}
+                              className={sizeCls}
+                            />
+                          )}
                         </div>
-                      </div>
-                    )}
-
-                    {/* Token Graphic */}
-                    <div
-                      style={{
-                        filter: pawn.isFrozen
-                          ? 'drop-shadow(0 0 5px var(--seat-blue))'
-                          : 'drop-shadow(0 2px 2px rgba(0,0,0,0.45))',
-                      }}
-                    >
-                      <TokenPreviewSVG
-                        tokenType={item.player.tokenId || selectedTokenId || 'pin'}
-                        color={item.player.color}
-                        customHex={colorHex}
-                        className="w-[36px] h-[42px] sm:w-[31px] sm:h-[36px]"
-                        spinRing={isLegal}
-                      />
-                    </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );
@@ -1008,6 +1035,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                 y={((animatingPawn.coord.row + 0.5) / 15) * 100}
                 kind={kind}
                 durationMs={durationMs}
+                path={animatingPawn.rewindPath?.map(c => ({ x: ((c.col + 0.5) / 15) * 100, y: ((c.row + 0.5) / 15) * 100 }))}
                 arcPx={11}
                 zIndex={60}
               >
@@ -1017,13 +1045,25 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
                     transform: `translate(-50%, -58%) translateY(${-getTokenBoardLiftPx(animPlayer?.tokenId || selectedTokenId, 'track')}px)`,
                   }}
                 >
-                  <TokenPreviewSVG
-                    tokenType={animPlayer?.tokenId || selectedTokenId || 'pin'}
-                    color={animatingPawn.color}
-                    customHex={animPlayer?.tokenColorHex || animHex}
-                    className="w-[36px] h-[42px] sm:w-[31px] sm:h-[36px]"
-                    spinRing={false}
-                  />
+                  <div className="relative">
+                    <TokenPreviewSVG
+                      tokenType={animPlayer?.tokenId || selectedTokenId || 'pin'}
+                      color={animatingPawn.color}
+                      customHex={animPlayer?.tokenColorHex || animHex}
+                      className="w-[36px] h-[42px] sm:w-[31px] sm:h-[36px]"
+                      spinRing={false}
+                    />
+                    {/* a frozen token that gets killed: its ice cracks and flies apart as it leaves */}
+                    {animatingPawn.isRewinding && animPlayer?.pawns.find(pw => pw.id === animatingPawn.pawnId)?.isFrozen && (
+                      <FrozenIce
+                        phase="shatter"
+                        tokenType={animPlayer?.tokenId || selectedTokenId || 'pin'}
+                        color={animatingPawn.color}
+                        customHex={animPlayer?.tokenColorHex || animHex}
+                        className="w-[36px] h-[42px] sm:w-[31px] sm:h-[36px]"
+                      />
+                    )}
+                  </div>
                 </div>
               </SmoothToken>
             );

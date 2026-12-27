@@ -7,6 +7,7 @@ import {
   normalizeTokenHex,
 } from './TokenPreviewSVG';
 import { Check, Bot, Dices, Play, ArrowRightLeft, AlertCircle } from 'lucide-react';
+import { CLOCKWISE_FROM_YELLOW, getBotMatchSeats, getBotName } from '../utils/botSeating';
 import { FOCUS_RING, GlassPanel, SectionHeader, IconButton, Segmented, PrimaryButton, SetupShell } from './SetupUI';
 
 interface PassNPlayClassicSetupScreenProps {
@@ -246,31 +247,21 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
       { id: 3, color, step: -1, isHome: false },
     ];
 
-    // VS Computer: the human(s) always sit at the BOTTOM of the screen (next to the thumb, with their
-    // dice), and the bots at the TOP. Board seats: RED top-left, GREEN top-right, BLUE bottom-left,
-    // YELLOW bottom-right. Seats are handed out clockwise starting at YELLOW (Y -> B -> R -> G), so
-    // turn order (array order) stays clockwise and humans (listed first) get the bottom seats.
-    // 3 players with 2+ humans use GREEN, YELLOW, BLUE so both humans are at the bottom.
-    // Token colours stay as chosen.
-    const seatByIndex: PlayerColor[] = [];
-    if (minBots > 0) {
-      const humans = playerCount - botCount;
-      const clockwiseFromYellow: PlayerColor[] = ['YELLOW', 'BLUE', 'RED', 'GREEN'];
-      const seatSet: PlayerColor[] =
-        playerCount === 2 ? ['YELLOW', 'RED']
-        : playerCount === 3 ? (humans >= 2 ? ['GREEN', 'YELLOW', 'BLUE'] : ['RED', 'GREEN', 'YELLOW'])
-        : clockwiseFromYellow;
-      clockwiseFromYellow.filter(c => seatSet.includes(c)).forEach((c, i) => { seatByIndex[i] = c; });
-    }
+    // With any computer player (Vs Computer, or bots added in Pass & Play) the seats are fixed:
+    // the first human is always bottom-right, humans take opposite corners and so do the bots (see botSeating).
+    // Players are then listed in clockwise seat order from YELLOW, so turns go around the board.
+    // Without bots the seats stay as before. Token colours stay as chosen.
+    const humanCount = playerCount - botCount;
+    const botSeats = botCount > 0 ? getBotMatchSeats(playerCount, botCount) : null;
 
-    return Array.from({ length: playerCount }).map((_, idx) => {
-      const isBot = idx >= (playerCount - botCount);
+    const list = Array.from({ length: playerCount }).map((_, idx) => {
+      const isBot = idx >= humanCount;
       const key = `p${idx + 1}`;
       const chosenHex = selectedHexes[idx] || NINE_TOKEN_COLORS[idx].hex;
-      const colorOption = NINE_TOKEN_COLORS.find(c => c.hex.toLowerCase() === normalizeTokenHex(chosenHex));
-      const defaultName = isBot ? `Bot ${colorOption?.name || idx + 1}` : `Player ${idx + 1}`;
-      const name = playerNames[key] || defaultName;
-      const quadrantColor = seatByIndex[idx] ?? quadrantColors[idx % quadrantColors.length];
+      const name = isBot ? getBotName(idx - humanCount, botCount) : (playerNames[key]?.trim() || `Player ${idx + 1}`);
+      const quadrantColor = botSeats
+        ? (isBot ? botSeats.bots[idx - humanCount] : botSeats.humans[idx])
+        : quadrantColors[idx % quadrantColors.length];
 
       return {
         id: `p-${idx + 1}-${quadrantColor.toLowerCase()}`,
@@ -287,6 +278,10 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
         isAi: isBot,
       };
     });
+
+    return botSeats
+      ? [...list].sort((a, b) => CLOCKWISE_FROM_YELLOW.indexOf(a.color) - CLOCKWISE_FROM_YELLOW.indexOf(b.color))
+      : list;
   };
 
   const handleStartClassicGame = (oneTokenOut: boolean) => {
@@ -311,6 +306,9 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     hex ? NINE_TOKEN_COLORS.find(c => c.hex.toLowerCase() === normalizeTokenHex(hex)) : undefined;
 
   const missing = playerCount - selectedHexes.length;
+  /** "Player 2", or the bot's automatic name ("Bot", "Bot 1", ...) for a computer seat */
+  const slotLabel = (idx: number) =>
+    idx >= playerCount - botCount ? getBotName(idx - (playerCount - botCount), botCount) : `Player ${idx + 1}`;
   const botOptions = Array.from({ length: playerCount }, (_, i) => i).filter(n => n >= minBots);
 
   return (
@@ -367,7 +365,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
         <SectionHeader
           id="colors-heading"
           title="Token colours"
-          hint={`Choose ${playerCount} - editing ${activePlayerSlot >= playerCount - botCount ? 'Bot' : `Player ${activePlayerSlot + 1}`}`}
+          hint={`Choose ${playerCount} - editing ${slotLabel(activePlayerSlot)}`}
           action={
             <div className="flex items-center gap-1.5">
               {playerCount === 2 && selectedHexes.length === 2 && (
@@ -387,7 +385,8 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
             const assignedIndex = selectedHexes.indexOf(opt.hex);
             const isSelected = assignedIndex !== -1;
             const isTargetSlot = isSelected && assignedIndex === activePlayerSlot;
-            const seatLabel = assignedIndex >= playerCount - botCount ? 'BOT' : `P${assignedIndex + 1}`;
+            const isBotSlot = assignedIndex >= playerCount - botCount;
+            const seatLabel = isBotSlot ? (botCount > 1 ? `B${assignedIndex - (playerCount - botCount) + 1}` : 'BOT') : `P${assignedIndex + 1}`;
 
             return (
               <button
@@ -395,7 +394,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                 type="button"
                 onClick={() => handleColorBoxClick(opt.hex)}
                 aria-pressed={isSelected}
-                aria-label={`${opt.name}${isSelected ? `, ${seatLabel === 'BOT' ? 'Bot' : `Player ${assignedIndex + 1}`}` : ''}`}
+                aria-label={`${opt.name}${isSelected ? `, ${slotLabel(assignedIndex)}` : ''}`}
                 className={`relative flex flex-col items-center justify-center gap-1 h-[5.25rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
                   isSelected ? 'bg-white/15' : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
                 } ${isTargetSlot ? 'ring-2 ring-[var(--ui-arcade-g1)]' : ''}`}
@@ -470,14 +469,15 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                 <div className="relative flex-1 min-w-0">
                   <input
                     type="text"
-                    value={playerNames[key] ?? `Player ${idx + 1}`}
+                    value={isBot ? slotLabel(idx) : (playerNames[key] ?? `Player ${idx + 1}`)}
                     onChange={e => handleNameChange(key, e.target.value)}
                     onFocus={() => setActivePlayerSlot(idx)}
+                    readOnly={isBot}
                     maxLength={14}
                     autoComplete="off"
-                    aria-label={`Player ${idx + 1} name`}
+                    aria-label={isBot ? `${slotLabel(idx)}, computer player, name is automatic` : `Player ${idx + 1} name`}
                     placeholder={`Player ${idx + 1}`}
-                    className={`w-full h-11 px-2.5 ${isBot ? 'pr-11' : ''} rounded-lg border border-white/15 bg-slate-950/50 text-[13px] font-bold text-white placeholder:text-white/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
+                    className={`w-full h-11 px-2.5 ${isBot ? 'pr-11 cursor-default text-white/75' : ''} rounded-lg border border-white/15 bg-slate-950/50 text-[13px] font-bold text-white placeholder:text-white/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
                   />
                   {isBot && (
                     <span className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-sky-400/20 text-[9px] font-black tracking-wide text-sky-200 pointer-events-none">

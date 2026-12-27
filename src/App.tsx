@@ -589,6 +589,7 @@ export const App: React.FC = () => {
     isRewinding?: boolean;
     isUnlocking?: boolean;
     durationMs?: number;
+    rewindPath?: Coordinate[];
   } | null>(null);
 
   const activePlayer = players[activePlayerIndex];
@@ -904,18 +905,22 @@ export const App: React.FC = () => {
         victimPawnObj?.inHomeCorridor ?? false
       );
       const rewindStepMs = Math.max(28, Math.min(48, Math.round(900 / Math.max(1, returnPath.length))));
+      const rewindTotalMs = rewindStepMs * returnPath.length;
 
-      for (let i = 0; i < returnPath.length; i++) {
-        const targetCoord = returnPath[i];
+      // One continuous glide through every cell (a restart per cell made the token shake and jump back)
+      if (returnPath.length > 0) {
         setAnimatingPawn({
           color: victim.playerColor,
           pawnId: victim.pawnId,
-          coord: targetCoord,
+          coord: returnPath[returnPath.length - 1],
           isHopping: false,
           isRewinding: true,
-          durationMs: rewindStepMs,
+          rewindPath: returnPath,
+          durationMs: rewindTotalMs,
         });
+      }
 
+      for (let i = 0; i < returnPath.length; i++) {
         soundEngine.playRewindStep(i, returnPath.length);
         await new Promise(res => setTimeout(res, rewindStepMs));
       }

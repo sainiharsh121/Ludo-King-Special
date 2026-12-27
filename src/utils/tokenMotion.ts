@@ -156,5 +156,27 @@ export function buildMotionFrames(kind: MotionKind, from: MotionPoint, to: Motio
   return frames;
 }
 
-export const prefersReducedMotion = (): boolean =>
+/**
+ * One continuous move through every point of `points` (a capture rewind retracing the track). Keyframe offsets are
+ * spaced by distance, so the speed is the same on every cell and on the last, longer hop into the yard socket.
+ * Played as a single animation: no restart per cell, so nothing can stutter or jump back between cells.
+ */
+export function buildPathFrames(points: MotionPoint[], box: MotionBox): MotionFrame[] {
+  const px = points.map(p => toPx(p, box));
+  const dist: number[] = [0];
+  for (let i = 1; i < px.length; i++) {
+    dist.push(dist[i - 1] + Math.hypot(px[i].x - px[i - 1].x, px[i].y - px[i - 1].y));
+  }
+  const total = dist[dist.length - 1] || 1;
+  const frames: MotionFrame[] = [];
+  points.forEach((p, i) => {
+    const offset = i === 0 ? 0 : i === points.length - 1 ? 1 : dist[i] / total;
+    // keep offsets strictly increasing (two identical points in a row would otherwise share an offset)
+    if (frames.length && offset <= frames[frames.length - 1].offset && i !== points.length - 1) return;
+    frames.push({ offset, transform: baseTransform(p, box) });
+  });
+  return frames;
+}
+
+export const prefersReducedMotion =(): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -5,6 +5,7 @@ import {
   MotionPoint,
   baseTransform,
   buildMotionFrames,
+  buildPathFrames,
   pointAt,
   prefersReducedMotion,
 } from '../utils/tokenMotion';
@@ -19,6 +20,11 @@ interface SmoothTokenProps {
   /** jump height of a normal hop, CSS pixels */
   arcPx?: number;
   zIndex?: number;
+  /**
+   * Optional waypoints (percent positions) ending at (x, y): the move goes through all of them as one continuous
+   * animation (capture rewind). Without it the move is a single `kind` motion straight to (x, y).
+   */
+  path?: MotionPoint[];
   /** called once the token has really arrived (animation finished or skipped) */
   onArrive?: () => void;
   /**
@@ -34,12 +40,12 @@ interface SmoothTokenProps {
  * which made the screen zoom and shake during a move). Every change of (x, y) plays one move built by tokenMotion;
  * a move that starts while another is still running begins from where the token is now.
  */
-export const SmoothToken: React.FC<SmoothTokenProps> = ({ x, y, kind, durationMs, arcPx = 10, zIndex, onArrive, children }) => {
+export const SmoothToken: React.FC<SmoothTokenProps> = ({ x, y, kind, durationMs, arcPx = 10, path, zIndex, onArrive, children }) => {
   const el = useRef<HTMLDivElement>(null);
   const box = useRef<MotionBox>({ w: 0, h: 0 });
   const [boxState, setBoxState] = useState<MotionBox>({ w: 0, h: 0 });
   const shown = useRef<MotionPoint | null>(null);
-  const running = useRef<{ anim: Animation; kind: MotionKind; from: MotionPoint; to: MotionPoint; ms: number } | null>(null);
+  const running = useRef<{ anim: Animation; kind: MotionKind; from: MotionPoint; to: MotionPoint; ms: number; isPath: boolean } | null>(null);
   const arriveRef = useRef(onArrive);
   arriveRef.current = onArrive;
 
@@ -81,8 +87,8 @@ export const SmoothToken: React.FC<SmoothTokenProps> = ({ x, y, kind, durationMs
     // start from the in-flight position if the previous move has not finished yet
     let from = prev;
     const cur = running.current;
-    if (cur && cur.anim.playState === 'running') {
-      const t = Number(cur.anim.currentTime ?? 0) / cur.ms;
+    if (cur && !cur.isPath && cur.anim.playState === 'running' && cur.anim.currentTime !== null) {
+      const t = Number(cur.anim.currentTime) / cur.ms;
       from = pointAt(cur.kind, cur.from, cur.to, t);
     }
     cur?.anim.cancel();
@@ -96,8 +102,13 @@ export const SmoothToken: React.FC<SmoothTokenProps> = ({ x, y, kind, durationMs
       return;
     }
 
-    const anim = node.animate(buildMotionFrames(kind, from, target, arcPx, box.current), { duration: ms, easing: 'linear' });
-    running.current = { anim, kind, from, to: target, ms };
+    const isPath = !!path && path.length > 0;
+    const frames = isPath
+      ? buildPathFrames([from, ...path!.slice(0, -1), target], box.current)
+      : buildMotionFrames(kind, from, target, arcPx, box.current);
+    // a path glides at a steady speed with a soft start and a gentle settle into the socket
+    const anim = node.animate(frames, { duration: ms, easing: isPath ? 'cubic-bezier(0.4, 0, 0.3, 1)' : 'linear' });
+    running.current = { anim, kind, from, to: target, ms, isPath };
     anim.onfinish = () => {
       if (running.current?.anim === anim) running.current = null;
       arriveRef.current?.();
