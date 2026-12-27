@@ -38,4 +38,17 @@ for (const f of ['src/components/PassNPlaySetupScreen.tsx', 'src/components/Snak
 }
 check(!/👑|🦋|🏺|💎/.test(read('src/components/PassNPlaySetupScreen.tsx') + read('src/utils/snakeSetup.ts')), 'theme lists use no emoji icons');
 
+// ---- selected theme survives a restart (review finding 3) ----
+const { loadSelectedTheme, saveSelectedTheme, SELECTED_THEME_STORAGE_KEY } = await import('../src/utils/themeShop');
+store.clear();
+check(loadSelectedTheme() === 'classic', 'no saved choice: Classic');
+markThemeOwned('royal');
+saveSelectedTheme('royal');
+check(store.get(SELECTED_THEME_STORAGE_KEY) === 'royal' && loadSelectedTheme() === 'royal', 'an owned chosen theme is remembered');
+store.set(SELECTED_THEME_STORAGE_KEY, 'neon');
+check(loadSelectedTheme() === 'classic', 'a saved theme that is not owned falls back to Classic');
+
+// ---- not-enough message is inside the picker (review finding 2) ----
+check(/Need \{formatCoins/.test(picker) && /disabled=\{short\}/.test(picker), 'the picker itself says how many coins are missing and disables Buy');
+
 console.log('\n🎉 All theme shop checks passed!');

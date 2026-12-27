@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { firstSeatName } from '../utils/ownerSeat';
+import { firstSeatName, seatNameForSave } from '../utils/ownerSeat';
 import { Player, PlayerColor, GameRules, TokenId, BoardTheme } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
 import {
@@ -115,7 +115,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     try {
       localStorage.setItem(STORAGE_KEY_CLASSIC_COUNT, playerCount.toString());
       localStorage.setItem(STORAGE_KEY_CLASSIC_HEXES, JSON.stringify(selectedHexes));
-      localStorage.setItem(STORAGE_KEY_CLASSIC_NAMES, JSON.stringify(playerNames));
+      localStorage.setItem(STORAGE_KEY_CLASSIC_NAMES, JSON.stringify({ ...playerNames, p1: seatNameForSave(playerNames.p1 ?? '') }));
       localStorage.setItem(STORAGE_KEY_CLASSIC_BOTS, botCount.toString());
       localStorage.setItem(STORAGE_KEY_CLASSIC_ACTIVE_SLOT, activePlayerSlot.toString());
     } catch { }

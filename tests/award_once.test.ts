@@ -25,4 +25,14 @@ store.set(ADMIN_PROFILE_STORAGE_KEY, JSON.stringify({ name: 'Harsh', avatar: '�
 check(firstSeatName('Player 1') === 'Harsh' && firstSeatName('  ') === 'Harsh', 'untouched default or blank P1 becomes the profile name');
 check(firstSeatName('Ravi') === 'Ravi', 'a name the player typed is kept');
 
+// ---- Renaming the profile after a setup saved seat 1 (review finding 1) ----
+const { seatNameForSave } = await import('../src/utils/ownerSeat');
+store.set(ADMIN_PROFILE_STORAGE_KEY, JSON.stringify({ name: 'Admin', avatar: '🦁', photo: null }));
+const savedSeat1 = seatNameForSave(firstSeatName(undefined));
+check(savedSeat1 === '', 'seat 1 showing the profile name is saved blank');
+store.set(ADMIN_PROFILE_STORAGE_KEY, JSON.stringify({ name: 'Harsh', avatar: '🦁', photo: null }));
+check(firstSeatName(savedSeat1) === 'Harsh', 'after renaming the profile, seat 1 loads the new name');
+check(firstSeatName('Admin') === 'Harsh', 'an old saved default "Admin" also follows the profile');
+check(seatNameForSave('Ravi') === 'Ravi', 'a typed seat-1 name is saved as typed');
+
 console.log('\n🎉 All award-once checks passed!');

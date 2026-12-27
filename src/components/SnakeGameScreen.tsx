@@ -26,6 +26,8 @@ interface SnakeGameScreenProps {
   onExit: () => void;
   /** Called once when a game finishes, with every seat's result (for XP and levels). */
   onMatchFinished?: (seats: MatchSeat[]) => void;
+  /** Keep the results card closed while something above it (the level-up card) is open. */
+  holdResults?: boolean;
 }
 
 /** Seat -> Ludo colour name (only used by the token artwork as a fallback; the picked hex wins). */
@@ -74,7 +76,7 @@ function startGame(board: BoardLayout, count: SnakePlayerCount, rules: SnakeRule
  * tokens on it, the 3-dot menu (Exit Player / Exit) and a results card when the match ends.
  * The rules engine decides everything; this screen only plays the engine's events back as animation.
  */
-export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit, onMatchFinished }) => {
+export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit, onMatchFinished, holdResults = false }) => {
   const [setup] = useState(loadSnakeSetup);
   const [boardId] = useState(loadSnakeBoardId);
   const rng = useRef(createPRNG(Date.now() ^ 0x5a17c3d9)).current;
@@ -518,7 +520,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit, onMatc
         </div>
       )}
 
-      <SnakeGameOverModal isOpen={gameOverOpen} tokenId={setup.token} rows={results} onRematch={handleRematch} onExit={leave} />
+      <SnakeGameOverModal isOpen={gameOverOpen && !holdResults} tokenId={setup.token} rows={results} onRematch={handleRematch} onExit={leave} />
     </div>
   );
 };

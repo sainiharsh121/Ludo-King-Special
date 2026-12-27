@@ -38,3 +38,21 @@ export function buyTheme(theme: BoardTheme, balance: number): { ok: boolean; bal
   markThemeOwned(theme);
   return { ok: true, balance: result.balance };
 }
+
+export const SELECTED_THEME_STORAGE_KEY = 'ludo_board_theme';
+
+/** The board theme chosen last time; falls back to Classic when it is unknown or not owned. */
+export function loadSelectedTheme(): BoardTheme {
+  try {
+    const saved = localStorage.getItem(SELECTED_THEME_STORAGE_KEY);
+    return isTheme(saved) && isThemeOwned(saved) ? saved : 'classic';
+  } catch {
+    return 'classic';
+  }
+}
+
+export function saveSelectedTheme(theme: BoardTheme): void {
+  try {
+    localStorage.setItem(SELECTED_THEME_STORAGE_KEY, theme);
+  } catch {}
+}

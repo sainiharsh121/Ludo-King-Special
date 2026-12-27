@@ -1,5 +1,5 @@
 import { BoardTheme, TokenId } from '../types/ludo';
-import { firstSeatName } from './ownerSeat';
+import { firstSeatName, seatNameForSave } from './ownerSeat';
 import { NINE_TOKEN_COLORS } from '../components/TokenPreviewSVG';
 
 /**
@@ -158,7 +158,7 @@ export function saveSnakeSetup(setup: SnakeSetup): void {
     localStorage.setItem(SNAKE_STORAGE_KEYS.token, setup.token);
     localStorage.setItem(SNAKE_STORAGE_KEYS.playerCount, String(setup.playerCount));
     localStorage.setItem(SNAKE_STORAGE_KEYS.hexes, JSON.stringify(setup.hexes));
-    localStorage.setItem(SNAKE_STORAGE_KEYS.names, JSON.stringify(setup.names));
+    localStorage.setItem(SNAKE_STORAGE_KEYS.names, JSON.stringify(setup.names.map((n, i) => (i === 0 ? seatNameForSave(n) : n))));
   } catch {
     /* storage unavailable: the page still works for this session */
   }

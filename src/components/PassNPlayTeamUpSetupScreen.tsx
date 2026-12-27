@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { firstSeatName } from '../utils/ownerSeat';
+import { firstSeatName, seatNameForSave } from '../utils/ownerSeat';
 import { Player, PlayerColor, GameRules, SavedGame, TokenId, BoardTheme } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
 import {
@@ -108,7 +108,7 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
   // Sync to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_TEAMUP_NAMES, JSON.stringify(playerNames));
+      localStorage.setItem(STORAGE_KEY_TEAMUP_NAMES, JSON.stringify({ ...playerNames, p1: seatNameForSave(playerNames.p1 ?? '') }));
       localStorage.setItem(STORAGE_KEY_TEAMUP_COLORS, JSON.stringify(playerColors));
       localStorage.setItem(STORAGE_KEY_FRIENDLY_KILL, friendlyKill.toString());
     } catch { }

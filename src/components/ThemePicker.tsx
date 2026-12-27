@@ -43,6 +43,7 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ themes, currentTheme, 
   const [pending, setPending] = useState<BoardTheme | null>(null);
   const [, setVersion] = useState(0);
   const pendingTheme = themes.find(t => t.id === pending);
+  const short = !!pendingTheme && coins < THEME_PRICES[pendingTheme.id];
 
   const choose = (id: BoardTheme, name: string) => {
     soundEngine.playButtonClick();
@@ -121,7 +122,13 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ themes, currentTheme, 
         <div className="flex items-center gap-2 p-2.5 rounded-xl border border-white/15 bg-white/5" role="group" aria-label="Confirm purchase">
           <p className="flex-1 text-xs font-bold leading-snug">
             Unlock {pendingTheme.name} for {formatCoins(THEME_PRICES[pendingTheme.id])} coins?
-            <span className="block text-[10px] font-semibold text-white/50">You have {formatCoins(coins)}</span>
+            {short ? (
+              <span className="block text-[11px] font-black text-[var(--ui-arcade-g1)]" role="status">
+                Need {formatCoins(THEME_PRICES[pendingTheme.id] - coins)} more coins
+              </span>
+            ) : (
+              <span className="block text-[10px] font-semibold text-white/50">You have {formatCoins(coins)}</span>
+            )}
           </p>
           <button
             type="button"
@@ -133,7 +140,8 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ themes, currentTheme, 
           <button
             type="button"
             onClick={confirmBuy}
-            className={`h-9 px-4 rounded-lg text-xs font-black text-[var(--ui-arcade-shadow)] cursor-pointer active:scale-95 transition ${focusRing}`}
+            disabled={short}
+            className={`h-9 px-4 rounded-lg text-xs font-black text-[var(--ui-arcade-shadow)] cursor-pointer active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed ${focusRing}`}
             style={{ backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-g1), var(--ui-arcade-g2))' }}
           >
             Buy

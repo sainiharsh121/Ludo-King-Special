@@ -13,23 +13,24 @@ export const OWNER_KEY = '__owner__';
 export type MatchSeat = { name: string; rank: number | null; exited: boolean; isBot: boolean };
 export type PlayerRecord = { name: string; xp: number; games: number; wins: number };
 
-const nameKey = (name: string) => name.trim().toLowerCase();
+/** Other players are stored as "p:<name>" so no name can collide with OWNER_KEY or object internals. */
+const nameKey = (name: string) => `p:${name.trim().toLowerCase()}`;
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
 export function loadStats(): Record<string, PlayerRecord> {
   try {
     const raw = localStorage.getItem(STATS_STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) return Object.create(null);
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const out: Record<string, PlayerRecord> = {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return Object.create(null);
+    const out: Record<string, PlayerRecord> = Object.create(null);
     for (const [key, value] of Object.entries(parsed as Record<string, any>)) {
       if (!value || typeof value !== 'object' || typeof value.name !== 'string') continue;
       out[key] = { name: value.name, xp: num(value.xp), games: num(value.games), wins: num(value.wins) };
     }
     return out;
   } catch {
-    return {};
+    return Object.create(null);
   }
 }
 
@@ -47,7 +48,7 @@ export function recordMatch(
   ownerName: string,
 ): { ownerLevelBefore: number; ownerLevelAfter: number; coinsEarned: number; ownerPlayed: boolean } {
   const stats = loadStats();
-  const owner = nameKey(ownerName);
+  const owner = ownerName.trim() ? nameKey(ownerName) : '';
   const ownerLevelBefore = levelInfo(stats[OWNER_KEY]?.xp ?? 0).level;
 
   // One entry per player: the same name twice in a match counts once, with the better result.

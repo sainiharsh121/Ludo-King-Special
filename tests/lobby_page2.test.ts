@@ -43,6 +43,7 @@ check('lobby shows the coin balance and a dock with Home, Leaderboard and Settin
 check('lobby profile comes from the saved profile (photo or emoji avatar)', /loadAdminProfile/.test(home) && /profile\.photo/.test(home));
 check('lobby shows the owner level from saved stats', /getOwnerLevel/.test(home));
 check('Leaderboard opens the leaderboard (no placeholder toast)', /LeaderboardModal/.test(home) && !/jald hi milega/.test(home));
+check('game-over cards wait while the level-up card is open (Back cannot skip it)', /isOpen=\{isGameOverOpen && !levelUp\}/.test(app) && /holdResults=\{!!levelUp\}/.test(app));
 check('App feeds the live coin balance to the lobby', /useCoins\(\)/.test(app) && /coins=\{coins\}/.test(app));
 
 console.log(`\n🎉 All ${passed} lobby / coins checks passed!`);

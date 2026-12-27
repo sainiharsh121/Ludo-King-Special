@@ -61,7 +61,7 @@ import {
 import { applyCustomRules, loadCustomRules, loadAdminProfile } from './utils/customSettings';
 import { recordMatch, MatchSeat } from './utils/playerStats';
 import { createAwardGuard } from './utils/awardOnce';
-import { THEME_PRICES, isThemeOwned, markThemeOwned } from './utils/themeShop';
+import { THEME_PRICES, isThemeOwned, markThemeOwned, loadSelectedTheme, saveSelectedTheme } from './utils/themeShop';
 import { LevelUpModal } from './components/LevelUpModal';
 import { createPRNG } from './engine/rng';
 import { MoreVertical, LogOut, Unlock, UserMinus } from 'lucide-react';
@@ -270,7 +270,12 @@ export const App: React.FC = () => {
   // Navigation Screens & Game Modes (persisted so refresh never navigates away)
   const [currentScreen, setCurrentScreen] = useState<AppScreen>(getInitialScreen);
   const [gameMode, setGameMode] = useState<GameMode>(initialMatch?.gameMode || 'PASS_N_PLAY');
-  const [boardTheme, setBoardTheme] = useState<BoardTheme>(initialMatch?.boardTheme || 'classic');
+  const [boardTheme, setBoardThemeState] = useState<BoardTheme>(initialMatch?.boardTheme || loadSelectedTheme());
+  /** Choosing a theme also remembers it for the next launch. */
+  const setBoardTheme = useCallback((theme: BoardTheme) => {
+    setBoardThemeState(theme);
+    saveSelectedTheme(theme);
+  }, []);
   const [selectedToken, setSelectedToken] = useState<TokenId>(() => {
     try {
       const saved = localStorage.getItem('ludo_pnp_token') as TokenId | null;
@@ -1548,7 +1553,7 @@ export const App: React.FC = () => {
         />
       ) : currentScreen === 'SNAKE_GAME' ? (
         /* ==================== SNAKES & LADDERS: THE GAME ==================== */
-        <SnakeGameScreen onExit={() => setCurrentScreen('SNAKE_PAGE_2')} onMatchFinished={awardMatch} />
+        <SnakeGameScreen onExit={() => setCurrentScreen('SNAKE_PAGE_2')} onMatchFinished={awardMatch} holdResults={!!levelUp} />
       ) : currentScreen === 'PASS_N_PLAY_SETUP' ? (
         /* ==================== 2. PAGE 4: PASS & PLAY SETUP (Image Reference) ==================== */
         <PassNPlaySetupScreen
@@ -1867,7 +1872,7 @@ export const App: React.FC = () => {
 
       {/* Game Over Celebration Modal */}
       <GameOverModal
-        isOpen={isGameOverOpen}
+        isOpen={isGameOverOpen && !levelUp}
         players={players}
         gameMode={gameMode}
         winningTeam={winningTeam}
