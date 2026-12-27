@@ -158,12 +158,12 @@ check('only data:image photos are accepted from storage', loadAdminProfile().pho
 const modal = fs.readFileSync(path.resolve(process.cwd(), 'src/components/SetupModal.tsx'), 'utf8');
 const app = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
 const board = fs.readFileSync(path.resolve(process.cwd(), 'src/components/LudoBoard.tsx'), 'utf8');
-check('settings header uses /ludo_logo.svg (the old favicon.svg is gone)', modal.includes('/ludo_logo.svg') && !modal.includes('/favicon.svg'));
+check('settings no longer uses the old favicon.svg', !modal.includes('/favicon.svg'));
 check('"Pass & Play Edition" subtitle is removed from the settings header', !/Pass\s*&\s*Play\s*Edition/i.test(modal));
-check('"Players Setup" tab is replaced by a Settings tab', !/Players Setup/.test(modal) && /<Settings className="w-3\.5 h-3\.5" \/> Settings/.test(modal));
+check('"Players Setup" tab is replaced by a General settings tab', !/Players Setup/.test(modal) && /id: 'settings', label: 'General'/.test(modal));
 check('Settings tab: profile picture + change photo + admin name + sound', /Profile Picture/.test(modal) && /Change Photo/.test(modal) && /Player Name/.test(modal) && /aria-label="Sound"/.test(modal));
 check('no ADMIN badge and no "owner of this phone" text next to the player name', !/>\s*ADMIN\s*</.test(modal) && !/owner of this phone/i.test(modal) && !/The owner/.test(modal));
-check('close (X) button sits above the LUDO heading so it can be clicked', /aria-label="Close settings"/.test(modal) && /absolute top-3 right-3 z-10/.test(modal));
+check('settings sheet has a close button (from the bottom sheet title)', /<BottomSheet/.test(modal) && /title="Settings"/.test(modal));
 check('Custom Rules: unlock / hop speed options come from the shared lists', /UNLOCK_OPTIONS\.map/.test(modal) && /HOP_SPEED_OPTIONS\.map/.test(modal));
 check('Custom Rules: freeze, red jump and yellow jump each have on/off and a 0..10 stepper', (modal.match(/<CountStepper/g) || []).length === 3 && (modal.match(/<OnOffButton/g) || []).length === 3);
 check('stepper stops at 0 and at 10', /value <= 0/.test(modal) && /value >= MAX_HAZARD_COUNT/.test(modal));

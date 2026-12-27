@@ -54,7 +54,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ open, onClose, title, 
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-current/10 hover:bg-current/15 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             <X className="w-4 h-4" />
           </button>
