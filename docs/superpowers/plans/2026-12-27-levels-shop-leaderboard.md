@@ -19,6 +19,8 @@
 - No raw hex in `src/components/HomeScreen.tsx` (enforced by `tests/contrast_acceptance.test.ts`); use CSS variables from `src/index.css`.
 - No fake/online players anywhere. Leaderboard copy must say the list is players on this phone.
 - `npm test` and `npx tsc --noEmit -p .` must pass after every task.
+- UI copy and chrome: no decorative emoji; simple, professional; game palette only (blue stage + gold, `--ui-arcade-*`). Profile avatar emoji are user content and stay.
+- Settings opens as a bottom sheet attached to the bottom edge (card form, rounded top, max ~85% height, scrolls inside), never full screen; backdrop tap and Back close it.
 
 ## Review Focus
 - Game-over shown twice (rematch, reopening the modal, resuming a saved finished game) → XP/coins awarded once per match. Test in Task 4 (`awardOnce` guard).
@@ -169,6 +171,6 @@
 
 - [ ] **Step 1:** Search 21st.dev (`find`, type `component`) for "mobile settings screen", "settings toggle list", "segmented tabs"; `show` the 3–5 real matches to the owner and wait for their pick. Take structure only; keep the game's blue/gold tokens.
 - [ ] **Step 2:** Add light-mode tokens for the settings panel in `src/index.css` (`--settings-*` for surface, text, muted, border, accent) under a `[data-settings-mode="light"]` selector and dark defaults.
-- [ ] **Step 3:** Restyle `SetupModal` (all three tabs) with those tokens: glass panel, compact rows, a Dark/Light toggle in the header saved via `uiMode.ts`; remove orange/amber fills. Keep every existing control, test id and aria-label.
+- [ ] **Step 3:** Rebuild `SetupModal` as a bottom sheet (slides up 200ms, drag-handle bar, rounded top 24px, `max-h-[85%]`, inner scroll). Group options into cards with small section headings: Profile (photo/avatar, name), Sound & Display (sound, Dark/Light toggle saved via `uiMode.ts`), Game Rules, Snakes & Ladders — tabs kept only if they still help. Compact rows: label left, control right. Remove decorative emoji and orange/amber fills. Keep every existing control, test id and aria-label.
 - [ ] **Step 4:** Run `npm test` (incl. `custom_settings`, `contrast_acceptance`) and `npx tsc --noEmit -p .`; screenshot dark and light → check readability; run 21st `check` on `SetupModal.tsx` and fix what applies.
 - [ ] **Step 5:** Commit `feat: settings redesign with dark and light mode`.
