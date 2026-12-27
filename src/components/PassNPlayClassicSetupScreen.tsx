@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { firstSeatName, seatNameForSave } from '../utils/ownerSeat';
 import { Player, PlayerColor, GameRules, TokenId, BoardTheme } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
 import {
@@ -80,10 +81,13 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
   const [playerNames, setPlayerNames] = useState<Record<string, string>>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_CLASSIC_NAMES);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return { ...parsed, p1: firstSeatName(parsed?.p1) };
+      }
     } catch { }
     return {
-      p1: 'Player 1',
+      p1: firstSeatName(undefined),
       p2: 'Player 2',
       p3: 'Player 3',
       p4: 'Player 4',
@@ -111,7 +115,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     try {
       localStorage.setItem(STORAGE_KEY_CLASSIC_COUNT, playerCount.toString());
       localStorage.setItem(STORAGE_KEY_CLASSIC_HEXES, JSON.stringify(selectedHexes));
-      localStorage.setItem(STORAGE_KEY_CLASSIC_NAMES, JSON.stringify(playerNames));
+      localStorage.setItem(STORAGE_KEY_CLASSIC_NAMES, JSON.stringify({ ...playerNames, p1: seatNameForSave(playerNames.p1 ?? '') }));
       localStorage.setItem(STORAGE_KEY_CLASSIC_BOTS, botCount.toString());
       localStorage.setItem(STORAGE_KEY_CLASSIC_ACTIVE_SLOT, activePlayerSlot.toString());
     } catch { }
@@ -258,7 +262,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
       const isBot = idx >= humanCount;
       const key = `p${idx + 1}`;
       const chosenHex = selectedHexes[idx] || NINE_TOKEN_COLORS[idx].hex;
-      const name = isBot ? getBotName(idx - humanCount, botCount) : (playerNames[key]?.trim() || `Player ${idx + 1}`);
+      const name = isBot ? getBotName(idx - humanCount, botCount) : (playerNames[key]?.trim() || (idx === 0 ? firstSeatName(undefined) : `Player ${idx + 1}`));
       const quadrantColor = botSeats
         ? (isBot ? botSeats.bots[idx - humanCount] : botSeats.humans[idx])
         : quadrantColors[idx % quadrantColors.length];

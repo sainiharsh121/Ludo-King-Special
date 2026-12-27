@@ -58,7 +58,11 @@ import {
   getHazardLimits,
   generateInitialHazards
 } from './utils/boardCoordinates';
-import { applyCustomRules, loadCustomRules } from './utils/customSettings';
+import { applyCustomRules, loadCustomRules, loadAdminProfile } from './utils/customSettings';
+import { recordMatch, MatchSeat } from './utils/playerStats';
+import { createAwardGuard } from './utils/awardOnce';
+import { THEME_PRICES, isThemeOwned, markThemeOwned, loadSelectedTheme, saveSelectedTheme } from './utils/themeShop';
+import { LevelUpModal } from './components/LevelUpModal';
 import { createPRNG } from './engine/rng';
 import { MoreVertical, LogOut, Unlock, UserMinus } from 'lucide-react';
 import { getUnlockMs } from './utils/tokenMotion';
@@ -266,7 +270,12 @@ export const App: React.FC = () => {
   // Navigation Screens & Game Modes (persisted so refresh never navigates away)
   const [currentScreen, setCurrentScreen] = useState<AppScreen>(getInitialScreen);
   const [gameMode, setGameMode] = useState<GameMode>(initialMatch?.gameMode || 'PASS_N_PLAY');
-  const [boardTheme, setBoardTheme] = useState<BoardTheme>(initialMatch?.boardTheme || 'classic');
+  const [boardTheme, setBoardThemeState] = useState<BoardTheme>(initialMatch?.boardTheme || loadSelectedTheme());
+  /** Choosing a theme also remembers it for the next launch. */
+  const setBoardTheme = useCallback((theme: BoardTheme) => {
+    setBoardThemeState(theme);
+    saveSelectedTheme(theme);
+  }, []);
   const [selectedToken, setSelectedToken] = useState<TokenId>(() => {
     try {
       const saved = localStorage.getItem('ludo_pnp_token') as TokenId | null;
@@ -524,8 +533,28 @@ export const App: React.FC = () => {
 
   // Modals & Menu
   const [isSetupOpen, setIsSetupOpen] = useState<boolean>(false);
-  // Coin balance (starts at 0; no way to earn or spend coins yet)
-  const { coins } = useCoins();
+  // Coin balance: earned every 5 owner levels, spent on board themes
+  const { coins, addCoins, spendCoins } = useCoins();
+
+  // XP / level rewards: each match gets an id and is rewarded once, however often its game-over shows.
+  const awardGuardRef = useRef(createAwardGuard());
+  const matchIdRef = useRef<string>('');
+  const [levelUp, setLevelUp] = useState<{ level: number; coins: number } | null>(null);
+  const newMatchId = () => {
+    matchIdRef.current = `match-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  };
+  if (!matchIdRef.current) {
+    newMatchId();
+    // A match restored already finished was rewarded before the app closed.
+    if (initialMatch?.phase === 'GAME_OVER') awardGuardRef.current(matchIdRef.current);
+  }
+  const awardMatch = useCallback((seats: MatchSeat[]) => {
+    const result = recordMatch(seats, loadAdminProfile().name);
+    if (result.coinsEarned > 0) addCoins(result.coinsEarned);
+    if (result.ownerLevelAfter > result.ownerLevelBefore) {
+      setLevelUp({ level: result.ownerLevelAfter, coins: result.coinsEarned });
+    }
+  }, [addCoins]);
   const [isGameOverOpen, setIsGameOverOpen] = useState<boolean>(false);
   const [isGameMenuOpen, setIsGameMenuOpen] = useState<boolean>(false);
   const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
@@ -1194,8 +1223,24 @@ export const App: React.FC = () => {
     return fresh;
   };
 
+  // Theme shop: spend coins through the wallet hook so the header updates, then save ownership.
+  const handleBuyTheme = (theme: BoardTheme): 'ok' | 'owned' | 'not-enough' => {
+    if (isThemeOwned(theme)) return 'owned';
+    if (!spendCoins(THEME_PRICES[theme])) return 'not-enough';
+    markThemeOwned(theme);
+    return 'ok';
+  };
+
+  // Ludo game over: reward XP / coins once per match
+  useEffect(() => {
+    if (phase !== 'GAME_OVER' || !awardGuardRef.current(matchIdRef.current)) return;
+    awardMatch(players.map(p => ({ name: p.name, rank: p.rank, exited: !p.isActive, isBot: !!p.isAi })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   // Handle direct rematch with same players, avatars, colors and rules
   const handleRematch = () => {
+    newMatchId();
     try {
       confetti.reset();
     } catch {}
@@ -1242,6 +1287,7 @@ export const App: React.FC = () => {
     newRules: GameRules,
     mode: GameMode = 'PASS_N_PLAY'
   ) => {
+    newMatchId();
     // The player's saved Custom Rules (Settings screen) win over the setup defaults; Quick Mode keeps its kill lock
     const withCustom = applyCustomRules(newRules, loadCustomRules());
     const effectiveRules: GameRules = {
@@ -1289,6 +1335,7 @@ export const App: React.FC = () => {
 
   // Load a Saved Game
   const handleLoadSavedGame = (savedGame: SavedGame) => {
+    newMatchId();
     setBoardTheme(savedGame.boardTheme);
     setGameMode(savedGame.gameMode);
     setRules(savedGame.rules);
@@ -1490,6 +1537,8 @@ export const App: React.FC = () => {
           onToggleSound={toggleSound}
           currentTheme={boardTheme}
           onSelectTheme={(t) => setBoardTheme(t)}
+          coins={coins}
+          onBuyTheme={handleBuyTheme}
         />
       ) : currentScreen === 'SNAKE_PAGE_2' ? (
         /* ==================== SNAKES & LADDERS: PAGE 2 (board selection) ==================== */
@@ -1504,7 +1553,7 @@ export const App: React.FC = () => {
         />
       ) : currentScreen === 'SNAKE_GAME' ? (
         /* ==================== SNAKES & LADDERS: THE GAME ==================== */
-        <SnakeGameScreen onExit={() => setCurrentScreen('SNAKE_PAGE_2')} />
+        <SnakeGameScreen onExit={() => setCurrentScreen('SNAKE_PAGE_2')} onMatchFinished={awardMatch} holdResults={!!levelUp} />
       ) : currentScreen === 'PASS_N_PLAY_SETUP' ? (
         /* ==================== 2. PAGE 4: PASS & PLAY SETUP (Image Reference) ==================== */
         <PassNPlaySetupScreen
@@ -1529,6 +1578,8 @@ export const App: React.FC = () => {
           onToggleSound={toggleSound}
           currentTheme={boardTheme}
           onSelectTheme={(t) => setBoardTheme(t)}
+          coins={coins}
+          onBuyTheme={handleBuyTheme}
         />
       ) : currentScreen === 'PASS_N_PLAY_CLASSIC_SETUP' ? (
         /* ==================== 3. PAGE 5A: CLASSIC PLAYER SETUP (Image 1 Reference) ==================== */
@@ -1817,9 +1868,11 @@ export const App: React.FC = () => {
         onToggleSound={toggleSound}
       />
 
+      <LevelUpModal open={!!levelUp} level={levelUp?.level ?? 1} coins={levelUp?.coins ?? 0} onClose={() => setLevelUp(null)} />
+
       {/* Game Over Celebration Modal */}
       <GameOverModal
-        isOpen={isGameOverOpen}
+        isOpen={isGameOverOpen && !levelUp}
         players={players}
         gameMode={gameMode}
         winningTeam={winningTeam}

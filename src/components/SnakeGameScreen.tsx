@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MatchSeat } from '../utils/playerStats';
 import { MoreVertical, LogOut, UserMinus } from 'lucide-react';
 import { Player, PlayerColor } from '../types/ludo';
 import { TokenPreviewSVG } from './TokenPreviewSVG';
@@ -23,6 +24,10 @@ import { loadSnakeSetup, playerName, SnakePlayerCount } from '../utils/snakeSetu
 interface SnakeGameScreenProps {
   /** Leave the match (Exit, or Exit on the game-over card). */
   onExit: () => void;
+  /** Called once when a game finishes, with every seat's result (for XP and levels). */
+  onMatchFinished?: (seats: MatchSeat[]) => void;
+  /** Keep the results card closed while something above it (the level-up card) is open. */
+  holdResults?: boolean;
 }
 
 /** Seat -> Ludo colour name (only used by the token artwork as a fallback; the picked hex wins). */
@@ -71,7 +76,7 @@ function startGame(board: BoardLayout, count: SnakePlayerCount, rules: SnakeRule
  * tokens on it, the 3-dot menu (Exit Player / Exit) and a results card when the match ends.
  * The rules engine decides everything; this screen only plays the engine's events back as animation.
  */
-export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
+export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit, onMatchFinished, holdResults = false }) => {
   const [setup] = useState(loadSnakeSetup);
   const [boardId] = useState(loadSnakeBoardId);
   const rng = useRef(createPRNG(Date.now() ^ 0x5a17c3d9)).current;
@@ -79,6 +84,8 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
   const alive = useRef(true);
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
+  const onMatchFinishedRef = useRef(onMatchFinished);
+  onMatchFinishedRef.current = onMatchFinished;
 
   const count = setup.playerCount;
   const names = useMemo(() => Array.from({ length: count }, (_, i) => playerName(setup.names, i)), [setup.names, count]);
@@ -200,6 +207,10 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
     setShownBoard(finalState.board);
     setGame(finalState);
     if (finalState.status === 'finished') {
+      onMatchFinishedRef.current?.(finalState.players.map((p, seat) => {
+        const place = finalState.winners.indexOf(seat);
+        return { name: names[seat], rank: place >= 0 ? place + 1 : null, exited: !!p.left, isBot: false };
+      }));
       await sleep(500);
       if (alive.current) setGameOverOpen(true);
     }
@@ -509,7 +520,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit }) => {
         </div>
       )}
 
-      <SnakeGameOverModal isOpen={gameOverOpen} tokenId={setup.token} rows={results} onRematch={handleRematch} onExit={leave} />
+      <SnakeGameOverModal isOpen={gameOverOpen && !holdResults} tokenId={setup.token} rows={results} onRematch={handleRematch} onExit={leave} />
     </div>
   );
 };

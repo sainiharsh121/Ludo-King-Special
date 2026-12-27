@@ -64,6 +64,16 @@
   --ui-phone-speaker:  #020617;
   --ui-lobby-bg:       #072d6d;
 
+  /* Settings sheet: light mode palette (dark mode reuses the arcade blues) */
+  --ui-settings-light-bg-1:   #f8fafc;
+  --ui-settings-light-bg-2:   #e8eef8;
+  --ui-settings-light-card:   #ffffff;
+  --ui-settings-light-text:   #172033;
+  --ui-settings-light-muted:  #5b6b82;
+  --ui-settings-light-line:   #dbe3ef;
+  --ui-settings-light-field:  #eef2f8;
+  --ui-settings-on:           #16a34a;
+
   /* Congratulations bottom card theme */
   --ui-modal-card-bg-1: #091b3e;
   --ui-modal-card-bg-2: #0f2b60;
@@ -680,4 +690,32 @@
 @media (prefers-reduced-motion: reduce) {
   .frozen-token-body, .frozen-ice-wash, .frozen-ice-shine, .frozen-crystal, .frozen-frost { animation: none; }
   .frozen-ice-shine { display: none; }
+}
+
+/* ---- Settings sheet colours (dark / light), used through var(--set-*) ---- */
+.settings-dark {
+  --set-surface: linear-gradient(180deg, var(--ui-arcade-stage-2), var(--ui-arcade-stage-3));
+  --set-text: var(--text-light);
+  --set-muted: rgba(255, 255, 255, 0.62);
+  --set-card: rgba(255, 255, 255, 0.06);
+  --set-line: rgba(255, 255, 255, 0.10);
+  --set-field: rgba(255, 255, 255, 0.10);
+  --set-accent: var(--ui-arcade-g2);
+  --set-accent-text: var(--ui-arcade-g1);
+  --set-accent-soft: rgba(245, 158, 11, 0.16);
+  --set-on: var(--ui-settings-on);
+  color: var(--set-text);
+}
+.settings-light {
+  --set-surface: linear-gradient(180deg, var(--ui-settings-light-bg-1), var(--ui-settings-light-bg-2));
+  --set-text: var(--ui-settings-light-text);
+  --set-muted: var(--ui-settings-light-muted);
+  --set-card: var(--ui-settings-light-card);
+  --set-line: var(--ui-settings-light-line);
+  --set-field: var(--ui-settings-light-field);
+  --set-accent: var(--ui-arcade-stage-1);
+  --set-accent-text: var(--ui-arcade-stage-2);
+  --set-accent-soft: rgba(37, 99, 235, 0.10);
+  --set-on: var(--ui-settings-on);
+  color: var(--set-text);
 }

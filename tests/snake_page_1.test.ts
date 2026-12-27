@@ -43,7 +43,7 @@ check('setup is incomplete until exactly N colours are chosen', isSetupComplete(
 
 // ---- saved data ----
 store.clear();
-check('empty storage gives the defaults', same(loadSnakeSetup(), { token: 'pin', playerCount: 2, hexes: defaultHexes(2), names: defaultNames() }));
+check('empty storage gives the defaults (seat 1 is the profile name)', same(loadSnakeSetup(), { token: 'pin', playerCount: 2, hexes: defaultHexes(2), names: ['Admin', ...defaultNames().slice(1)] }));
 
 saveSnakeSetup({ token: 'ninja', playerCount: 3, hexes: [P[3], P[1], P[5]], names: ['Asha', 'Ravi', 'Mira', 'Kabir'] });
 check('save then load round-trips (including player names)', same(loadSnakeSetup(), { token: 'ninja', playerCount: 3, hexes: [P[3], P[1], P[5]], names: ['Asha', 'Ravi', 'Mira', 'Kabir'] }));
@@ -55,7 +55,7 @@ store.set(SNAKE_STORAGE_KEYS.hexes, '{bad json');
 store.set(SNAKE_STORAGE_KEYS.token, 'dragon');
 store.set(SNAKE_STORAGE_KEYS.playerCount, '7');
 store.set(SNAKE_STORAGE_KEYS.names, '{bad json');
-check('corrupted saved data falls back to the defaults', same(loadSnakeSetup(), { token: 'pin', playerCount: 2, hexes: defaultHexes(2), names: defaultNames() }));
+check('corrupted saved data falls back to the defaults', same(loadSnakeSetup(), { token: 'pin', playerCount: 2, hexes: defaultHexes(2), names: ['Admin', ...defaultNames().slice(1)] }));
 
 // Review focus 2: duplicate / unknown / too many colours
 store.clear();

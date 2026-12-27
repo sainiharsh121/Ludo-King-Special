@@ -1,4 +1,5 @@
 import { BoardTheme, TokenId } from '../types/ludo';
+import { firstSeatName, seatNameForSave } from './ownerSeat';
 import { NINE_TOKEN_COLORS } from '../components/TokenPreviewSVG';
 
 /**
@@ -32,11 +33,11 @@ export const SNAKE_TOKENS: { id: TokenId; name: string }[] = [
   { id: 'ninja', name: 'Cool Ninja' },
 ];
 
-export const SNAKE_THEMES: { id: BoardTheme; name: string; icon: string }[] = [
-  { id: 'classic', name: 'Classic Ludo', icon: '👑' },
-  { id: 'wood', name: 'Nature Forest', icon: '🦋' },
-  { id: 'royal', name: 'Egypt Pharaoh', icon: '🏺' },
-  { id: 'neon', name: 'Cyber Neon', icon: '💎' },
+export const SNAKE_THEMES: { id: BoardTheme; name: string }[] = [
+  { id: 'classic', name: 'Classic Ludo' },
+  { id: 'wood', name: 'Nature Forest' },
+  { id: 'royal', name: 'Egypt Pharaoh' },
+  { id: 'neon', name: 'Cyber Neon' },
 ];
 
 const PALETTE: string[] = NINE_TOKEN_COLORS.map(c => c.hex);
@@ -145,7 +146,8 @@ export function loadSnakeSetup(): SnakeSetup {
   }
   const names = defaultNames().map((fallback, i) => {
     const n = Array.isArray(rawNames) ? rawNames[i] : undefined;
-    return typeof n === 'string' ? n.slice(0, MAX_NAME_LENGTH) : fallback;
+    const name = typeof n === 'string' ? n.slice(0, MAX_NAME_LENGTH) : fallback;
+    return i === 0 ? firstSeatName(name).slice(0, MAX_NAME_LENGTH) : name;
   });
 
   return { token, playerCount, hexes: resizeHexes(clean.slice(0, playerCount), playerCount), names };
@@ -156,7 +158,7 @@ export function saveSnakeSetup(setup: SnakeSetup): void {
     localStorage.setItem(SNAKE_STORAGE_KEYS.token, setup.token);
     localStorage.setItem(SNAKE_STORAGE_KEYS.playerCount, String(setup.playerCount));
     localStorage.setItem(SNAKE_STORAGE_KEYS.hexes, JSON.stringify(setup.hexes));
-    localStorage.setItem(SNAKE_STORAGE_KEYS.names, JSON.stringify(setup.names));
+    localStorage.setItem(SNAKE_STORAGE_KEYS.names, JSON.stringify(setup.names.map((n, i) => (i === 0 ? seatNameForSave(n) : n))));
   } catch {
     /* storage unavailable: the page still works for this session */
   }

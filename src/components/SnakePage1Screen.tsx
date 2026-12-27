@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ThemePicker, ThemeSwatch, BuyThemeResult } from './ThemePicker';
 import { BoardTheme, TokenId } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
 import { useBackHandler } from '../utils/nativeNavigation';
@@ -21,6 +22,9 @@ interface SnakePage1ScreenProps {
   onToggleSound: () => void;
   currentTheme: BoardTheme;
   onSelectTheme: (theme: BoardTheme) => void;
+  /** Coin balance, for the theme shop. */
+  coins: number;
+  onBuyTheme: (theme: BoardTheme) => BuyThemeResult;
 }
 
 /** Hammer, Top and Ninja read small at the picker size, so they are drawn larger in the token picker. */
@@ -70,6 +74,8 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
   onToggleSound,
   currentTheme,
   onSelectTheme,
+  coins,
+  onBuyTheme,
 }) => {
   const [setup] = useState(() => loadSnakeSetup());
   const [token, setToken] = useState<TokenId>(setup.token);
@@ -189,37 +195,15 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
 
           {showThemes && (
             <Modal title="Board theme" onClose={closeThemes}>
-              <div role="radiogroup" aria-label="Board theme" className="grid grid-cols-2 gap-2">
-                {SNAKE_THEMES.map(t => {
-                  const active = t.id === currentTheme;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={click(() => {
-                        onSelectTheme(t.id);
-                        setShowThemes(false);
-                        showToast(`Theme: ${t.name}`);
-                      })}
-                      className={`relative flex flex-col items-center gap-1 py-3 rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
-                        active
-                          ? 'border-[var(--ui-arcade-g2)] bg-white/15 shadow-[0_0_12px_rgba(245,158,11,0.4)]'
-                          : 'border-white/15 bg-white/5 hover:bg-white/10'
-                      }`}
-                    >
-                      <span className="text-2xl leading-none" aria-hidden="true">{t.icon}</span>
-                      <span className="text-xs font-bold">{t.name}</span>
-                      {active && (
-                        <span className="absolute top-1.5 right-1.5 flex items-center justify-center w-4 h-4 rounded-full bg-[var(--ui-arcade-g2)] text-[var(--text-dark)]" aria-hidden="true">
-                          <Check className="w-2.5 h-2.5 stroke-[3.5]" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              <ThemePicker
+                themes={SNAKE_THEMES}
+                currentTheme={currentTheme}
+                coins={coins}
+                onSelect={id => { onSelectTheme(id); setShowThemes(false); }}
+                onBuyTheme={onBuyTheme}
+                onToast={showToast}
+                focusRing={FOCUS_RING}
+              />
             </Modal>
           )}
         </>
@@ -233,7 +217,7 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
         className={`flex items-center gap-2.5 w-full h-11 px-3 rounded-xl border border-white/15 backdrop-blur-md hover:bg-white/10 active:scale-[0.99] transition duration-150 cursor-pointer ${FOCUS_RING}`}
         style={{ backgroundColor: GLASS_BG }}
       >
-        <span className="text-lg leading-none" aria-hidden="true">{theme.icon}</span>
+        <ThemeSwatch theme={theme.id} className="w-7 h-7" />
         <span className="flex-1 text-left min-w-0">
           <span className="block text-[10px] font-bold uppercase tracking-wider text-white/60 leading-none">Board theme</span>
           <span className="block text-[13px] font-extrabold truncate">{theme.name}</span>

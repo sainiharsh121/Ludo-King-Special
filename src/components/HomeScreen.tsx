@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
 import { soundEngine } from '../utils/soundEngine';
 import { formatCoins } from '../utils/coins';
+import { CoinIcon } from './CoinIcon';
+import { LeaderboardModal } from './LeaderboardModal';
+import { getOwnerLevel } from '../utils/playerStats';
 import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
 import { Volume2, VolumeX, Sparkles, X } from 'lucide-react';
 
@@ -40,30 +43,6 @@ const ProfileBadge: React.FC<{ profile: AdminProfile }> = ({ profile }) => (
     </span>
   </span>
 );
-
-/** Gold coin drawn in SVG (no image file needed): rim, face, star and a soft shine. */
-const CoinIcon: React.FC<{ className?: string }> = ({ className }) => {
-  const id = useId();
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--ui-arcade-g1)' }} />
-          <stop offset="0.5" style={{ stopColor: 'var(--ui-arcade-g2)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--ui-arcade-g4)' }} />
-        </linearGradient>
-        <linearGradient id={`${id}-face`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--ui-arcade-g2)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--ui-arcade-g3)' }} />
-        </linearGradient>
-      </defs>
-      <circle cx="16" cy="16" r="15" fill={`url(#${id}-rim)`} />
-      <circle cx="16" cy="16" r="11.5" fill={`url(#${id}-face)`} stroke="var(--ui-arcade-g4)" strokeWidth="1" />
-      <path d="M16 9.5l2 4.2 4.6.6-3.4 3.1.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.4-3.1 4.6-.6z" fill="var(--ui-arcade-g1)" stroke="var(--ui-arcade-g4)" strokeWidth="0.6" strokeLinejoin="round" />
-      <path d="M7.5 12.5a9.5 9.5 0 0 1 6-5.6" fill="none" stroke="white" strokeOpacity="0.7" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-};
 
 /** Shared gold gradient for the dock icons, so all three read as one set. */
 const GoldGradient: React.FC<{ id: string }> = ({ id }) => (
@@ -175,8 +154,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onShowSplash,
 }) => {
   const [profile, setProfile] = useState<AdminProfile>(() => loadAdminProfile());
+  const [level, setLevel] = useState(() => getOwnerLevel(profile.name));
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   useEffect(() => {
-    if (!settingsOpen) setProfile(loadAdminProfile());
+    if (!settingsOpen) {
+      const p = loadAdminProfile();
+      setProfile(p);
+      setLevel(getOwnerLevel(p.name));
+    }
   }, [settingsOpen]);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -239,10 +224,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           className="flex items-center gap-2 min-w-0 pr-3 rounded-full border border-white/15 backdrop-blur-md cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
           title="Profile"
-          aria-label={`Profile: ${profile.name}`}
+          aria-label={`Profile: ${profile.name}, level ${level.level}`}
         >
           <ProfileBadge profile={profile} />
-          <span className="truncate text-[13px] font-extrabold text-[var(--text-light)]">{profile.name}</span>
+          <span className="flex flex-col items-start gap-1 min-w-0 text-left">
+            <span className="truncate text-[13px] leading-none font-extrabold text-[var(--text-light)]">{profile.name}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-[10px] leading-none font-black tabular-nums text-[var(--ui-arcade-g1)]">Lv {level.level}</span>
+              <span className="relative w-14 h-1.5 rounded-full bg-white/15 overflow-hidden" aria-hidden="true">
+                <span
+                  className="absolute inset-y-0 left-0 rounded-full bg-[var(--ui-arcade-g2)]"
+                  style={{ width: `${Math.round((level.xpIntoLevel / level.xpForNext) * 100)}%` }}
+                />
+              </span>
+            </span>
+          </span>
         </button>
 
         <div className="flex-1" />
@@ -364,7 +360,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <DockItem
             icon={<TrophyIcon className="w-8 h-8" />}
             label="Leaderboard"
-            onClick={click(() => showToast('Leaderboard abhi ban raha hai, jald hi milega!'))}
+            onClick={click(() => setLeaderboardOpen(true))}
           />
           <DockItem
             icon={<GearIcon className="w-8 h-8" />}
@@ -374,6 +370,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         </nav>
       </div>
+
+      <LeaderboardModal open={leaderboardOpen} ownerName={profile.name} onClose={() => setLeaderboardOpen(false)} />
 
       {/* Toast */}
       {toastMessage && (
