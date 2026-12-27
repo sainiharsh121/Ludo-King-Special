@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useId } from 'react';
 import { soundEngine } from '../utils/soundEngine';
 import { formatCoins } from '../utils/coins';
 import { CoinIcon } from './CoinIcon';
+import { LeaderboardModal } from './LeaderboardModal';
+import { getOwnerLevel } from '../utils/playerStats';
 import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
 import { Volume2, VolumeX, Sparkles, X } from 'lucide-react';
 
@@ -152,8 +154,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onShowSplash,
 }) => {
   const [profile, setProfile] = useState<AdminProfile>(() => loadAdminProfile());
+  const [level, setLevel] = useState(() => getOwnerLevel(profile.name));
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   useEffect(() => {
-    if (!settingsOpen) setProfile(loadAdminProfile());
+    if (!settingsOpen) {
+      const p = loadAdminProfile();
+      setProfile(p);
+      setLevel(getOwnerLevel(p.name));
+    }
   }, [settingsOpen]);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -216,10 +224,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           className="flex items-center gap-2 min-w-0 pr-3 rounded-full border border-white/15 backdrop-blur-md cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
           title="Profile"
-          aria-label={`Profile: ${profile.name}`}
+          aria-label={`Profile: ${profile.name}, level ${level.level}`}
         >
           <ProfileBadge profile={profile} />
-          <span className="truncate text-[13px] font-extrabold text-[var(--text-light)]">{profile.name}</span>
+          <span className="flex flex-col items-start gap-1 min-w-0 text-left">
+            <span className="truncate text-[13px] leading-none font-extrabold text-[var(--text-light)]">{profile.name}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-[10px] leading-none font-black tabular-nums text-[var(--ui-arcade-g1)]">Lv {level.level}</span>
+              <span className="relative w-14 h-1.5 rounded-full bg-white/15 overflow-hidden" aria-hidden="true">
+                <span
+                  className="absolute inset-y-0 left-0 rounded-full bg-[var(--ui-arcade-g2)]"
+                  style={{ width: `${Math.round((level.xpIntoLevel / level.xpForNext) * 100)}%` }}
+                />
+              </span>
+            </span>
+          </span>
         </button>
 
         <div className="flex-1" />
@@ -341,7 +360,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <DockItem
             icon={<TrophyIcon className="w-8 h-8" />}
             label="Leaderboard"
-            onClick={click(() => showToast('Leaderboard abhi ban raha hai, jald hi milega!'))}
+            onClick={click(() => setLeaderboardOpen(true))}
           />
           <DockItem
             icon={<GearIcon className="w-8 h-8" />}
@@ -351,6 +370,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         </nav>
       </div>
+
+      <LeaderboardModal open={leaderboardOpen} ownerName={profile.name} onClose={() => setLeaderboardOpen(false)} />
 
       {/* Toast */}
       {toastMessage && (
