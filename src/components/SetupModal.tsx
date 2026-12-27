@@ -47,10 +47,11 @@ interface SetupModalProps {
 
 type Tab = 'settings' | 'rules' | 'snake';
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'settings', label: 'General' },
-  { id: 'rules', label: 'Ludo Rules' },
-  { id: 'snake', label: 'Snake & Ladder Rules' },
+/** `short` is shown on narrow phones so every tab fits on one line. */
+const TABS: { id: Tab; label: string; short: string }[] = [
+  { id: 'settings', label: 'General', short: 'General' },
+  { id: 'rules', label: 'Ludo Rules', short: 'Ludo Rules' },
+  { id: 'snake', label: 'Snake & Ladder Rules', short: 'Snake & Ladder' },
 ];
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--set-accent)]';
@@ -336,15 +337,17 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-label={t.label}
                 onClick={() => {
                   soundEngine.playButtonClick();
                   setActiveTab(t.id);
                 }}
-                className={`flex-1 min-w-0 h-9 px-1.5 rounded-lg text-[11px] font-extrabold leading-tight transition duration-150 cursor-pointer ${FOCUS} ${
+                className={`flex-auto min-w-0 h-9 px-1.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition duration-150 cursor-pointer ${FOCUS} ${
                   active ? 'bg-[var(--set-card)] text-[var(--set-accent-text)] shadow-[0_1px_4px_rgba(0,0,0,0.18)]' : 'text-[var(--set-muted)] hover:text-[var(--set-text)]'
                 }`}
               >
-                {t.label}
+                <span className="sm:hidden">{t.short}</span>
+                <span className="hidden sm:inline">{t.label}</span>
               </button>
             );
           })}

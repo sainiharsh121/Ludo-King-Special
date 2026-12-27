@@ -26,4 +26,10 @@ check(/settings-light/.test(modal) && /settings-dark/.test(modal), 'settings sup
 const css = fs.readFileSync('src/index.css', 'utf8');
 check(/\.settings-light\s*\{/.test(css) && /\.settings-dark\s*\{/.test(css), 'dark and light settings colours live in index.css');
 
+// ---- responsive sheets (settings + leaderboard) ----
+const sheet = fs.readFileSync('src/components/BottomSheet.tsx', 'utf8');
+check(/max-w-\[560px\]/.test(sheet) && /mx-auto/.test(sheet), 'on tablets and landscape the sheet stays a centred card, not edge to edge');
+check(/max-h-\[85dvh\]/.test(sheet) && /max-height:520px\)\]:max-h-\[96dvh\]/.test(sheet), 'phone landscape gives the sheet nearly the full height');
+check(/short: 'Snake & Ladder'/.test(modal) && /whitespace-nowrap/.test(modal), 'tab labels stay on one line on a 360px phone');
+
 console.log('\n🎉 All settings mode checks passed!');
