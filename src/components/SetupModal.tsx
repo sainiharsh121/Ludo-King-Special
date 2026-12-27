@@ -320,6 +320,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
       onClose={close}
       title="Settings"
       subtitle="Saved automatically"
+      icon={<img src="/ludo_logo.svg" alt="Ludo" className="w-9 h-9 shrink-0 rounded-xl shadow" />}
       actions={modeToggle}
       className={mode === 'light' ? 'settings-light' : 'settings-dark'}
       style={{ backgroundImage: 'var(--set-surface)' }}

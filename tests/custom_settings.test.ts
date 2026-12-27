@@ -158,7 +158,7 @@ check('only data:image photos are accepted from storage', loadAdminProfile().pho
 const modal = fs.readFileSync(path.resolve(process.cwd(), 'src/components/SetupModal.tsx'), 'utf8');
 const app = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
 const board = fs.readFileSync(path.resolve(process.cwd(), 'src/components/LudoBoard.tsx'), 'utf8');
-check('settings no longer uses the old favicon.svg', !modal.includes('/favicon.svg'));
+check('settings header shows /ludo_logo.svg (the old favicon.svg is gone)', modal.includes('/ludo_logo.svg') && !modal.includes('/favicon.svg'));
 check('"Pass & Play Edition" subtitle is removed from the settings header', !/Pass\s*&\s*Play\s*Edition/i.test(modal));
 check('"Players Setup" tab is replaced by a General settings tab', !/Players Setup/.test(modal) && /id: 'settings', label: 'General'/.test(modal));
 check('Settings tab: profile picture + change photo + admin name + sound', /Profile Picture/.test(modal) && /Change Photo/.test(modal) && /Player Name/.test(modal) && /aria-label="Sound"/.test(modal));

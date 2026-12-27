@@ -7,6 +7,8 @@ interface BottomSheetProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  /** Picture shown left of the title (e.g. the game logo). */
+  icon?: React.ReactNode;
   /** Extra controls on the right of the title row (before the close button). */
   actions?: React.ReactNode;
   children: React.ReactNode;
@@ -19,7 +21,7 @@ interface BottomSheetProps {
  * Card attached to the bottom edge: rounded top, at most 85% of the screen, scrolls inside.
  * Backdrop tap, the close button and the phone's Back button close it.
  */
-export const BottomSheet: React.FC<BottomSheetProps> = ({ open, onClose, title, subtitle, actions, children, className, style }) => {
+export const BottomSheet: React.FC<BottomSheetProps> = ({ open, onClose, title, subtitle, icon, actions, children, className, style }) => {
   const titleId = useId();
   useBackHandler(open, onClose);
   if (!open) return null;
@@ -45,6 +47,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ open, onClose, title, 
       >
         <span className="mx-auto mt-2 h-1 w-10 rounded-full bg-current opacity-25" aria-hidden="true" />
         <header className="flex items-center gap-2 px-4 pt-2 pb-3">
+          {icon}
           <div className="flex-1 min-w-0">
             <h2 id={titleId} className="text-base font-black tracking-wide truncate">{title}</h2>
             {subtitle && <p className="text-[11px] font-semibold opacity-60 truncate">{subtitle}</p>}
