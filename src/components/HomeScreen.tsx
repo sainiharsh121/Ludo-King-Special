@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
 import { soundEngine } from '../utils/soundEngine';
 import { formatCoins } from '../utils/coins';
 import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
-import { Volume2, VolumeX, Sparkles, X, House } from 'lucide-react';
+import { Volume2, VolumeX, Sparkles, X } from 'lucide-react';
 
 interface HomeScreenProps {
   onStartPassNPlay: () => void;
@@ -41,14 +41,126 @@ const ProfileBadge: React.FC<{ profile: AdminProfile }> = ({ profile }) => (
   </span>
 );
 
-/** Gold coin drawn in SVG (no image file needed). */
-const CoinIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-    <circle cx="16" cy="16" r="14.5" fill="var(--ui-arcade-g3)" stroke="var(--ui-arcade-g4)" strokeWidth="1.5" />
-    <circle cx="16" cy="16" r="11" fill="var(--ui-arcade-g2)" />
-    <circle cx="16" cy="16" r="11" fill="none" stroke="var(--ui-arcade-g1)" strokeWidth="1.5" />
-    <path d="M16 9.5l2 4.2 4.6.6-3.4 3.1.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.4-3.1 4.6-.6z" fill="var(--ui-arcade-g1)" />
-  </svg>
+/** Gold coin drawn in SVG (no image file needed): rim, face, star and a soft shine. */
+const CoinIcon: React.FC<{ className?: string }> = ({ className }) => {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--ui-arcade-g1)' }} />
+          <stop offset="0.5" style={{ stopColor: 'var(--ui-arcade-g2)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--ui-arcade-g4)' }} />
+        </linearGradient>
+        <linearGradient id={`${id}-face`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--ui-arcade-g2)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--ui-arcade-g3)' }} />
+        </linearGradient>
+      </defs>
+      <circle cx="16" cy="16" r="15" fill={`url(#${id}-rim)`} />
+      <circle cx="16" cy="16" r="11.5" fill={`url(#${id}-face)`} stroke="var(--ui-arcade-g4)" strokeWidth="1" />
+      <path d="M16 9.5l2 4.2 4.6.6-3.4 3.1.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.4-3.1 4.6-.6z" fill="var(--ui-arcade-g1)" stroke="var(--ui-arcade-g4)" strokeWidth="0.6" strokeLinejoin="round" />
+      <path d="M7.5 12.5a9.5 9.5 0 0 1 6-5.6" fill="none" stroke="white" strokeOpacity="0.7" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+};
+
+/** Shared gold gradient for the dock icons, so all three read as one set. */
+const GoldGradient: React.FC<{ id: string }> = ({ id }) => (
+  <defs>
+    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style={{ stopColor: 'var(--ui-arcade-g1)' }} />
+      <stop offset="0.55" style={{ stopColor: 'var(--ui-arcade-g2)' }} />
+      <stop offset="1" style={{ stopColor: 'var(--ui-arcade-g3)' }} />
+    </linearGradient>
+  </defs>
+);
+
+const DOCK_STROKE = 'var(--ui-arcade-shadow)';
+
+/** House: roof, body and a rounded door. */
+const HomeIcon: React.FC<{ className?: string }> = ({ className }) => {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <GoldGradient id={id} />
+      <path d="M4 15.2 16 5l12 10.2" fill="none" stroke={DOCK_STROKE} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M7.5 14v12.5a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V14L16 7z" fill={`url(#${id})`} stroke={DOCK_STROKE} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M4 15.2 16 5l12 10.2" fill="none" stroke={`url(#${id})`} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M13 28v-6a3 3 0 0 1 6 0v6z" fill="var(--ui-arcade-stage-2)" stroke={DOCK_STROKE} strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
+/** Trophy cup on a small base. */
+const TrophyIcon: React.FC<{ className?: string }> = ({ className }) => {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <GoldGradient id={id} />
+      <path d="M9 7.5H5.5v2.5a5 5 0 0 0 5 5M23 7.5h3.5v2.5a5 5 0 0 1-5 5" fill="none" stroke={DOCK_STROKE} strokeWidth="4" strokeLinecap="round" />
+      <path d="M9 7.5H5.5v2.5a5 5 0 0 0 5 5M23 7.5h3.5v2.5a5 5 0 0 1-5 5" fill="none" stroke={`url(#${id})`} strokeWidth="2" strokeLinecap="round" />
+      <path d="M8.5 4.5h15v6a7.5 7.5 0 0 1-15 0z" fill={`url(#${id})`} stroke={DOCK_STROKE} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M14 17.5h4l.8 4.5h-5.6z" fill="var(--ui-arcade-g3)" stroke={DOCK_STROKE} strokeWidth="1.2" strokeLinejoin="round" />
+      <rect x="9.5" y="22" width="13" height="5.5" rx="1.5" fill={`url(#${id})`} stroke={DOCK_STROKE} strokeWidth="1.4" />
+      <path d="m16 7.6 1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="var(--ui-arcade-g1)" stroke={DOCK_STROKE} strokeWidth="0.6" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
+/** Eight-tooth gear in neutral silver-grey, like the system Settings app icon. */
+const GearIcon: React.FC<{ className?: string }> = ({ className }) => {
+  const id = useId();
+  const teeth = Array.from({ length: 8 }, (_, i) => i * 45);
+  const edge = 'rgb(71, 85, 105)';
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'rgb(241, 245, 249)' }} />
+          <stop offset="0.55" style={{ stopColor: 'rgb(203, 213, 225)' }} />
+          <stop offset="1" style={{ stopColor: 'rgb(148, 163, 184)' }} />
+        </linearGradient>
+      </defs>
+      <g stroke={edge} strokeWidth="1.4" strokeLinejoin="round">
+        {teeth.map((deg) => (
+          <rect key={deg} x="13.2" y="2.5" width="5.6" height="7" rx="1.4" fill={`url(#${id})`} transform={`rotate(${deg} 16 16)`} />
+        ))}
+        <circle cx="16" cy="16" r="10" fill={`url(#${id})`} />
+      </g>
+      <circle cx="16" cy="16" r="4.2" fill="rgb(100, 116, 139)" stroke={edge} strokeWidth="1.4" />
+    </svg>
+  );
+};
+
+/** One slot of the bottom dock: icon over a small label; the current page gets a gold pill. */
+const DockItem: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  onClick?: () => void;
+  ariaLabel?: string;
+}> = ({ icon, label, active, onClick, ariaLabel }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={ariaLabel ?? label}
+    aria-current={active ? 'page' : undefined}
+    className={`group relative flex flex-1 flex-col items-center justify-center gap-1 h-full rounded-2xl cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+      active ? 'bg-white/15 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)]' : 'hover:bg-white/5'
+    }`}
+  >
+    <span className={`transition duration-200 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)] ${active ? '' : 'opacity-80 group-hover:opacity-100'}`}>
+      {icon}
+    </span>
+    <span
+      className={`text-[10px] leading-none font-extrabold tracking-wider uppercase ${
+        active ? 'text-[var(--ui-arcade-g1)]' : 'text-[var(--text-light)] opacity-70'
+      }`}
+    >
+      {label}
+    </span>
+  </button>
 );
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -115,8 +227,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         draggable={false}
         className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
       />
-      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-950/70 to-transparent pointer-events-none" />
-      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-slate-950/80 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-950/40 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-slate-950/50 to-transparent pointer-events-none" />
 
       {/* ============================ HEADER ============================ */}
       <header className="relative z-20 flex items-center gap-2 px-3 pt-3">
@@ -124,8 +236,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <button
           type="button"
           onClick={click(onOpenSettings)}
-          className="flex items-center gap-2 min-w-0 pr-3 rounded-full cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{ backgroundColor: 'rgba(7, 18, 45, 0.72)' }}
+          className="flex items-center gap-2 min-w-0 pr-3 rounded-full border border-white/15 backdrop-blur-md cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
           title="Profile"
           aria-label={`Profile: ${profile.name}`}
         >
@@ -135,15 +247,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div className="flex-1" />
 
-        {/* Coins */}
+        {/* Coins: glass pill with a thin gold rim, coin sitting on its left edge */}
         <div
-          className="flex items-center gap-1.5 h-9 pl-1.5 pr-3.5 rounded-full border-2 border-[var(--ui-arcade-g2)]"
-          style={{ backgroundColor: 'rgba(7, 18, 45, 0.82)' }}
+          className="flex items-center gap-1.5 h-9 pl-0.5 pr-3.5 rounded-full border-[1.5px] border-amber-300/70 backdrop-blur-md shadow-[0_4px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.18)]"
+          style={{ backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05))' }}
           role="status"
           aria-label={`Coins: ${formatCoins(coins)}`}
         >
-          <CoinIcon className="w-6 h-6 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
-          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums text-[var(--text-light)]">
+          <CoinIcon className="w-8 h-8 -my-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]" />
+          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums tracking-wide text-[var(--ui-arcade-g1)] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
             {formatCoins(coins)}
           </span>
         </div>
@@ -151,8 +263,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <button
           type="button"
           onClick={click(onToggleSound)}
-          className="p-2 rounded-full border border-slate-600/80 text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{ backgroundColor: 'rgba(7, 18, 45, 0.82)' }}
+          className="p-2 rounded-full border border-white/20 backdrop-blur-md text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
+          style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
           title="Toggle Sound"
           aria-label="Toggle Sound"
         >
@@ -163,8 +275,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             type="button"
             onClick={click(onShowSplash)}
-            className="p-2 rounded-full border border-amber-400/60 text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={{ backgroundColor: 'rgba(7, 18, 45, 0.82)' }}
+            className="p-2 rounded-full border border-white/20 backdrop-blur-md text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
             title="Preview Page 1 (Splash Screen)"
             aria-label="Preview Page 1"
           >
@@ -242,40 +354,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* ============================ DOCK ============================ */}
-      <nav
-        className="relative z-20 flex items-stretch h-16 border-t-2 border-[var(--ui-arcade-g2)]"
-        style={{ backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-stage-2), var(--ui-arcade-stage-3))' }}
-        aria-label="Main navigation"
-      >
-        <div
-          className="flex flex-col items-center justify-center gap-0.5 w-24 text-[var(--ui-arcade-g1)]"
-          style={{ backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-stage-1), var(--ui-arcade-stage-2))' }}
-          aria-current="page"
+      <div className="relative z-20 px-3 pt-2" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
+        <nav
+          className="flex items-stretch gap-1 h-[60px] p-1 rounded-[22px] border border-white/20 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.3)]"
+          style={{ backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05))' }}
+          aria-label="Main navigation"
         >
-          <House className="w-6 h-6" />
-          <span className="text-[11px] leading-none font-extrabold tracking-wide uppercase">Home</span>
-        </div>
-
-        <button
-          type="button"
-          onClick={click(onOpenSettings)}
-          title="Settings & Custom Game Rules"
-          aria-label="Settings and Custom Game Rules"
-          className="flex items-center justify-center w-24 cursor-pointer active:scale-95 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-        >
-          <img
-            src="/settings_icon.png"
-            alt=""
-            draggable={false}
-            className="w-8 h-auto select-none pointer-events-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]"
+          <DockItem icon={<HomeIcon className="w-8 h-8" />} label="Home" active />
+          <DockItem
+            icon={<TrophyIcon className="w-8 h-8" />}
+            label="Leaderboard"
+            onClick={click(() => showToast('Leaderboard abhi ban raha hai, jald hi milega!'))}
           />
-        </button>
-      </nav>
+          <DockItem
+            icon={<GearIcon className="w-8 h-8" />}
+            label="Settings"
+            ariaLabel="Settings and Custom Game Rules"
+            onClick={click(onOpenSettings)}
+          />
+        </nav>
+      </div>
 
       {/* Toast */}
       {toastMessage && (
         <div
-          className="absolute bottom-24 inset-x-3 z-50 flex items-center justify-center animate-in fade-in slide-in-from-bottom-3 duration-200"
+          className="absolute bottom-28 inset-x-3 z-50 flex items-center justify-center animate-in fade-in slide-in-from-bottom-3 duration-200"
           onMouseEnter={clearToastTimer}
           onMouseLeave={() => {
             clearToastTimer();

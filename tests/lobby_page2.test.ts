@@ -39,7 +39,7 @@ check('lobby has Pass N Play, Snakes & Ladders and Vs Computer', /PASS N PLAY/.t
 check('Online, Friends and Team Up are gone from the lobby', !/Online|Friends|Team ?Up|TEAM UP/i.test(home));
 check('Pass N Play card has a slot for the player\'s own picture', /PASS_N_PLAY_IMAGE/.test(home));
 check('Vs Computer is playable (no locked toast)', /onStartVsComputer/.test(home) && !/showLockedToast/.test(home));
-check('lobby shows the coin balance and the settings icon', /formatCoins\(coins\)/.test(home) && /\/settings_icon\.png/.test(home));
+check('lobby shows the coin balance and a dock with Home, Leaderboard and Settings', /formatCoins\(coins\)/.test(home) && /label="Home"/.test(home) && /label="Leaderboard"/.test(home) && /label="Settings"/.test(home) && /onClick=\{click\(onOpenSettings\)\}/.test(home));
 check('lobby profile comes from the saved profile (photo or emoji avatar)', /loadAdminProfile/.test(home) && /profile\.photo/.test(home));
 check('App feeds the live coin balance to the lobby', /useCoins\(\)/.test(app) && /coins=\{coins\}/.test(app));
 
