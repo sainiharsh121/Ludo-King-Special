@@ -39,7 +39,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ open, onClose, title, 
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative flex flex-col w-full max-w-[560px] mx-auto max-h-[85dvh] [@media(max-height:520px)]:max-h-[96dvh] rounded-t-[24px] border-t border-x border-white/15 shadow-[0_-10px_40px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom duration-200 ${className ?? 'text-white'}`}
+        className={`@container relative flex flex-col w-full max-w-[560px] mx-auto max-h-[85%] [@media(max-height:520px)]:max-h-[96%] rounded-t-[24px] border-t border-x border-white/15 shadow-[0_-10px_40px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom duration-200 ${className ?? 'text-white'}`}
         style={{
           backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-stage-2), var(--ui-arcade-stage-3))',
           paddingBottom: 'env(safe-area-inset-bottom)',

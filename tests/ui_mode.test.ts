@@ -29,7 +29,10 @@ check(/\.settings-light\s*\{/.test(css) && /\.settings-dark\s*\{/.test(css), 'da
 // ---- responsive sheets (settings + leaderboard) ----
 const sheet = fs.readFileSync('src/components/BottomSheet.tsx', 'utf8');
 check(/max-w-\[560px\]/.test(sheet) && /mx-auto/.test(sheet), 'on tablets and landscape the sheet stays a centred card, not edge to edge');
-check(/max-h-\[85dvh\]/.test(sheet) && /max-height:520px\)\]:max-h-\[96dvh\]/.test(sheet), 'phone landscape gives the sheet nearly the full height');
+check(/max-h-\[85%\]/.test(sheet) && /max-height:520px\)\]:max-h-\[96%\]/.test(sheet), 'sheet height follows the screen it opens in; phone landscape gives it nearly the full height');
+const frame = fs.readFileSync('src/components/MobileFrame.tsx', 'utf8');
+check((frame.match(/\[contain:layout\]/g) ?? []).length === 2, 'sheets and popups open inside the desktop phone frame, not over the whole window');
+check(/@container/.test(sheet) && !/sm:(hidden|inline)/.test(modal), 'tab labels follow the sheet width, not the window width');
 check(/short: 'Snake & Ladder'/.test(modal) && /whitespace-nowrap/.test(modal), 'tab labels stay on one line on a 360px phone');
 
 console.log('\n🎉 All settings mode checks passed!');

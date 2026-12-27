@@ -73,8 +73,8 @@ export const MobileFrame: React.FC<MobileFrameProps> = ({ children }) => {
             <div className="phone-camera-lens" />
           </div>
 
-          {/* Phone Screen Viewport */}
-          <div className="w-full h-full pt-6 flex flex-col overflow-hidden relative">
+          {/* Phone Screen Viewport (contain:layout keeps `fixed` sheets and popups inside the phone) */}
+          <div className="w-full h-full pt-6 flex flex-col overflow-hidden relative [contain:layout]">
             {children}
           </div>
 
@@ -83,7 +83,7 @@ export const MobileFrame: React.FC<MobileFrameProps> = ({ children }) => {
         </div>
       ) : (
         /* Expanded Full Screen Container */
-        <div className="w-full max-w-2xl h-[90vh] bg-slate-900 rounded-3xl border-2 border-slate-800 shadow-2xl flex flex-col overflow-hidden relative">
+        <div className="w-full max-w-2xl h-[90vh] bg-slate-900 rounded-3xl border-2 border-slate-800 shadow-2xl flex flex-col overflow-hidden relative [contain:layout]">
           {children}
         </div>
       )}

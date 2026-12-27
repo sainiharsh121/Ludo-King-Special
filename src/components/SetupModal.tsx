@@ -346,8 +346,8 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
                   active ? 'bg-[var(--set-card)] text-[var(--set-accent-text)] shadow-[0_1px_4px_rgba(0,0,0,0.18)]' : 'text-[var(--set-muted)] hover:text-[var(--set-text)]'
                 }`}
               >
-                <span className="sm:hidden">{t.short}</span>
-                <span className="hidden sm:inline">{t.label}</span>
+                <span className="@md:hidden">{t.short}</span>
+                <span className="hidden @md:inline">{t.label}</span>
               </button>
             );
           })}
