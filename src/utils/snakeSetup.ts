@@ -1,4 +1,5 @@
 import { BoardTheme, TokenId } from '../types/ludo';
+import { firstSeatName } from './ownerSeat';
 import { NINE_TOKEN_COLORS } from '../components/TokenPreviewSVG';
 
 /**
@@ -145,7 +146,8 @@ export function loadSnakeSetup(): SnakeSetup {
   }
   const names = defaultNames().map((fallback, i) => {
     const n = Array.isArray(rawNames) ? rawNames[i] : undefined;
-    return typeof n === 'string' ? n.slice(0, MAX_NAME_LENGTH) : fallback;
+    const name = typeof n === 'string' ? n.slice(0, MAX_NAME_LENGTH) : fallback;
+    return i === 0 ? firstSeatName(name).slice(0, MAX_NAME_LENGTH) : name;
   });
 
   return { token, playerCount, hexes: resizeHexes(clean.slice(0, playerCount), playerCount), names };

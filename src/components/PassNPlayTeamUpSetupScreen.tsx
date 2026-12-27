@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { firstSeatName } from '../utils/ownerSeat';
 import { Player, PlayerColor, GameRules, SavedGame, TokenId, BoardTheme } from '../types/ludo';
 import { soundEngine } from '../utils/soundEngine';
 import {
@@ -58,10 +59,13 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
   const [playerNames, setPlayerNames] = useState<Record<string, string>>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_TEAMUP_NAMES);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return { ...parsed, p1: firstSeatName(parsed?.p1) };
+      }
     } catch { }
     return {
-      p1: 'Player 1',
+      p1: firstSeatName(undefined),
       p3: 'Player 3',
       p2: 'Player 2',
       p4: 'Player 4',
