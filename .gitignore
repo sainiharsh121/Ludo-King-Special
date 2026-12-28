@@ -27,6 +27,5 @@ dist-ssr
 crop_*.png
 cur_box_on_raw_image.png
 
-# Kept only on this computer (app images, sounds, screenshots)
-/public/
-/screenshots/
+
+
