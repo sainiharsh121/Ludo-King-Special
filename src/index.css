@@ -1218,6 +1218,62 @@
   .home-dock-item { height: 46px; }
 }
 
+/* First-time intro of the three powers: everything dark except one power, with a small card next to it */
+.power-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  cursor: pointer;
+}
+/* One big shadow around the lit circle does the dimming */
+.power-intro-spot {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid var(--text-light);
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--color-slate-950) 72%, transparent);
+}
+.power-card {
+  position: absolute;
+  width: 220px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--card-line);
+  background: var(--card-bg);
+  color: var(--card-text);
+}
+.power-card-red { --card-bg: var(--ui-home-red-2); --card-line: var(--ui-home-red-1); --card-text: var(--text-light); }
+.power-card-freeze { --card-bg: var(--ui-home-ice-3); --card-line: var(--ui-home-ice-2); --card-text: var(--text-light); }
+.power-card-yellow { --card-bg: var(--ui-home-sun-2); --card-line: var(--ui-home-sun-1); --card-text: var(--text-dark); }
+/* Pointer towards the power */
+.power-card::before {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--card-bg);
+  border: solid var(--card-line);
+  border-width: 2px 0 0 2px;
+}
+.power-card[data-side='below']::before { left: calc(var(--arrow) - 9px); top: -9px; transform: rotate(45deg); }
+.power-card[data-side='above']::before { left: calc(var(--arrow) - 9px); bottom: -9px; transform: rotate(225deg); }
+.power-card[data-side='right']::before { top: calc(var(--arrow) - 9px); left: -9px; transform: rotate(-45deg); }
+.power-card[data-side='left']::before { top: calc(var(--arrow) - 9px); right: -9px; transform: rotate(135deg); }
+.power-card-button {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  height: 44px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.power-card-button span { padding: 5px 12px; border-radius: 999px; }
+.power-card-button.is-main span { background: var(--card-text); color: var(--card-bg); }
+.power-card-yellow .is-main span { color: var(--ui-home-sun-1); }
+.home-screen .power-card-button:focus-visible { outline: none; }
+.power-card-button:focus-visible span { outline: 2px solid var(--card-text); outline-offset: 2px; }
+
 /* ==========================================================================
    PAGE CHANGES AND POPUP ENTRANCES (only transform + opacity, so phones run them on the GPU)
    ========================================================================== */
