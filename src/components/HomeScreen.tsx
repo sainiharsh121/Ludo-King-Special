@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useRef, useId } from 'react';
+import React, { useState, useEffect, useRef, useId, useCallback } from 'react';
 import { soundEngine } from '../utils/soundEngine';
 import { formatCoins } from '../utils/coins';
 import { CoinIcon } from './CoinIcon';
 import { LeaderboardModal } from './LeaderboardModal';
 import { SpinWheelModal } from './SpinWheelModal';
+import { PowerCard, PowerIntro } from './PowerIntro';
+import { isPowerIntroSeen, markPowerIntroSeen } from '../utils/powerIntro';
 import { isSpinReady, SpinPrize } from '../utils/dailySpin';
 import { getOwnerLevel } from '../utils/playerStats';
 import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
@@ -25,11 +27,14 @@ interface HomeScreenProps {
   onToggleSound: () => void;
 }
 
-/** The three board powers on the ring. Names and hints match the Powers section in Settings. */
+/** The three board powers on the ring, in intro order. Names and hints match the Powers section in Settings. */
 const POWERS = [
-  { id: 'red', label: 'Red Jump', hint: 'jumps 1 to 5 steps forward or backward', Icon: Zap },
-  { id: 'freeze', label: 'Freeze', hint: 'a token that lands on it is frozen', Icon: Snowflake },
-  { id: 'yellow', label: 'Yellow Jump', hint: 'jumps 1 to 5 steps forward only', Icon: Zap },
+  { id: 'red', label: 'Red Jump', hint: 'jumps 1 to 5 steps forward or backward', Icon: Zap,
+    intro: 'Jump 1 to 5 steps, forward or back.', note: 'Risky! Not in normal Ludo.', cardSide: 'below' },
+  { id: 'freeze', label: 'Freeze', hint: 'a token that lands on it is frozen', Icon: Snowflake,
+    intro: 'Land here and your token misses a turn.', note: 'Careful! Others can cut a frozen token.', cardSide: 'above' },
+  { id: 'yellow', label: 'Yellow Jump', hint: 'jumps 1 to 5 steps forward only', Icon: Zap,
+    intro: 'Jump 1 to 5 steps, always forward.', note: 'Pure luck! Not in normal Ludo.', cardSide: 'above' },
 ] as const;
 
 /** Glass button of one game mode: picture on the left, name on the right. */
@@ -222,6 +227,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
   const shownCoins = heldCoins ?? coins;
 
+  /** Cards of the power intro on screen: all three the first time, one when a power is tapped. */
+  const [introCards, setIntroCards] = useState<readonly PowerCard[] | null>(null);
+  const homeIsFree = !settingsOpen && !spinOpen && !leaderboardOpen && !introCards;
+  useEffect(() => {
+    if (!homeIsFree || isPowerIntroSeen()) return;
+    const timer = setTimeout(() => setIntroCards(POWERS), 600);
+    return () => clearTimeout(timer);
+  }, [homeIsFree]);
+  const closeIntro = useCallback(() => {
+    if (introCards === POWERS) markPowerIntroSeen();
+    setIntroCards(null);
+  }, [introCards]);
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -260,7 +278,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div
-      className="home-screen relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] animate-in fade-in duration-500"
+      className="home-screen relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif]"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <img src="/app_bg.jpg" alt="" draggable={false} className="ui-photo home-pattern" />
@@ -320,18 +338,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="home-ring" aria-hidden="true" />
             <h1 className="sr-only">Ludo</h1>
             <img src="/home_board.webp" alt="" draggable={false} className="home-board" />
-            {POWERS.map(({ id, label, hint, Icon }) => (
+            {POWERS.map((power) => {
+              const { id, label, hint, Icon } = power;
+              return (
               <button
                 key={id}
                 type="button"
-                onClick={click(() => showToast(`${label}: ${hint}`))}
+                onClick={click(() => setIntroCards([power]))}
                 className={`home-power home-power-${id}`}
                 aria-label={`${label}: ${hint}`}
               >
                 <span className="home-orb"><Icon aria-hidden="true" /></span>
                 <span className="home-power-label">{label}</span>
               </button>
-            ))}
+              );
+            })}
           </div>
 
           <div className="home-extras home-extras-left">
@@ -384,6 +405,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <LeaderboardModal open={leaderboardOpen} ownerName={profile.name} onClose={() => setLeaderboardOpen(false)} />
 
       <SpinWheelModal open={spinOpen} onClose={() => setSpinOpen(false)} onSpinStart={startSpin} onSpinEnd={endSpin} />
+
+      {introCards && <PowerIntro powers={introCards} onClose={closeIntro} />}
 
       {/* Toast */}
       {toastMessage && (

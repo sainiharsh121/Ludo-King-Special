@@ -31,6 +31,7 @@ import { useCoins } from './utils/useCoins';
 import { App as CapacitorApp } from '@capacitor/app';
 import { setSplashOpen } from './utils/uiMode';
 import { useNativeNavigation, BackAction } from './utils/nativeNavigation';
+import { canAnimatePages, runPageTransition } from './utils/pageTransition';
 import confetti from 'canvas-confetti';
 import { 
   getLegalPawns, 
@@ -266,7 +267,16 @@ export const App: React.FC = () => {
   const [initialMatch] = useState<ActiveMatchState | null>(() => getSavedActiveMatch());
 
   // Navigation Screens & Game Modes (persisted so refresh never navigates away)
-  const [currentScreen, setCurrentScreen] = useState<AppScreen>(getInitialScreen);
+  const [currentScreen, setScreenNow] = useState<AppScreen>(getInitialScreen);
+  /** The page being shown or animated to, so a second tap during the animation does nothing twice. */
+  const targetScreenRef = useRef(currentScreen);
+  /** Changes the page with the slide animation. */
+  const setCurrentScreen = useCallback((next: AppScreen) => {
+    const from = targetScreenRef.current;
+    if (from === next) return;
+    targetScreenRef.current = next;
+    runPageTransition(from, next, () => setScreenNow(next));
+  }, []);
   const [gameMode, setGameMode] = useState<GameMode>(initialMatch?.gameMode || 'PASS_N_PLAY');
   const [boardTheme, setBoardThemeState] = useState<BoardTheme>(initialMatch?.boardTheme || loadSelectedTheme());
   /** Choosing a theme also remembers it for the next launch. */
@@ -285,6 +295,13 @@ export const App: React.FC = () => {
   });
 
   useEffect(() => setSplashOpen(currentScreen === 'SPLASH'), [currentScreen]);
+
+  // Load the lobby pictures behind the splash, so they do not pop in after the page has opened
+  useEffect(() => {
+    for (const name of ['app_bg.jpg', 'home_board.webp', 'home_gift.webp', 'home_missions.webp', 'home_online.webp', 'home_robot.webp', 'home_snake.webp', 'home_spin.webp']) {
+      new Image().src = `/${name}`;
+    }
+  }, []);
 
   // Keep localStorage and URL hash perfectly synchronized with active screen
   useEffect(() => {
@@ -1413,7 +1430,8 @@ export const App: React.FC = () => {
     isExitMatchConfirmOpen: isExitConfirmOpen,
     isExitAppConfirmOpen,
     isSettingsOpen: isSetupOpen,
-    isGameOverOpen
+    // A last move can still finish just after the player has left the match
+    isGameOverOpen: isGameOverOpen && currentScreen === 'GAME'
   }), [currentScreen, gameMode, isGameMenuOpen, isExitPlayerOpen, isExitConfirmOpen, isExitAppConfirmOpen, isSetupOpen, isGameOverOpen]);
 
   const dispatchBackAction = useCallback((action: BackAction) => {
@@ -1431,6 +1449,7 @@ export const App: React.FC = () => {
         break;
       case 'LEAVE_GAME_OVER':
         setIsGameOverOpen(false);
+        setIsExitConfirmOpen(false);
         setCurrentScreen(screenAfterMatch());
         try {
           localStorage.removeItem(ACTIVE_MATCH_STORAGE_KEY);
@@ -1501,6 +1520,7 @@ export const App: React.FC = () => {
 
   return (
     <MobileFrame>
+      <div key={currentScreen} className={`page-stage w-full h-full ${canAnimatePages() ? '' : 'page-enter'}`}>
       {currentScreen === 'SPLASH' ? (
         /* ==================== 0. PAGE 1: SPLASH SCREEN (First Open Only) ==================== */
         <SplashScreen
@@ -1609,7 +1629,7 @@ export const App: React.FC = () => {
         />
       ) : (
         /* ==================== 2. PASS & PLAY GAME ARENA (Reference Image Board) ==================== */
-        <div className="w-full h-full ludo-king-match-bg text-ui-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto">
+        <div className="w-full h-full ludo-king-match-bg game-safe text-ui-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto">
           
           {/* Top In-Game Header (not shown in Team Up) */}
           {gameMode !== 'TEAM_UP' && (
@@ -1773,6 +1793,7 @@ export const App: React.FC = () => {
 
         </div>
       )}
+      </div>
 
       {/* Setup / Custom Rules Modal (Available from both Home & Game screens) */}
       <SetupModal
@@ -1786,7 +1807,7 @@ export const App: React.FC = () => {
 
       {/* Game Over Celebration Modal */}
       <GameOverModal
-        isOpen={isGameOverOpen && !levelUp}
+        isOpen={isGameOverOpen && currentScreen === 'GAME' && !levelUp}
         players={players}
         gameMode={gameMode}
         winningTeam={winningTeam}

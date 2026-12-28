@@ -187,7 +187,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       </div>
 
       {/* 3. Bottom Congratulations Card (matching reference snap bottom sheet) */}
-      <div className="relative z-10 w-full max-w-[460px] mx-auto pointer-events-auto px-2.5 pb-3 sm:pb-5 animate-in slide-in-from-bottom duration-500">
+      <div className="relative z-10 w-full max-w-[460px] mx-auto pointer-events-auto px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] animate-in slide-in-from-bottom duration-500">
         
         {/* Golden Scroll Banner Header: "Congratulations!" */}
         <div className="relative flex items-center justify-center -mb-3.5 z-20 px-3">

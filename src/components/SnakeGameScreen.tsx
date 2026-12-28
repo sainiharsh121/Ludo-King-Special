@@ -340,7 +340,7 @@ export const SnakeGameScreen: React.FC<SnakeGameScreenProps> = ({ onExit, onMatc
   ];
 
   return (
-    <div className="relative w-full h-full ludo-king-match-bg text-ui-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto" data-testid="snake-game">
+    <div className="relative w-full h-full ludo-king-match-bg game-safe text-ui-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto" data-testid="snake-game">
       {/* header */}
       <header className="w-full flex items-center justify-center px-2.5 py-2 rounded-2xl bg-ui-900/80 border border-ui-700/60 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-2">

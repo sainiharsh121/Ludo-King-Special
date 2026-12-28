@@ -1217,3 +1217,122 @@
   .home-modes { flex: 1 1 0; }
   .home-dock-item { height: 46px; }
 }
+
+/* First-time intro of the three powers: everything dark except one power, with a small card next to it */
+.power-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  cursor: pointer;
+}
+/* One big shadow around the lit circle does the dimming */
+.power-intro-spot {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid var(--text-light);
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--color-slate-950) 72%, transparent);
+}
+.power-card {
+  position: absolute;
+  width: 220px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--card-line);
+  background: var(--card-bg);
+  color: var(--card-text);
+}
+.power-card-red { --card-bg: var(--ui-home-red-2); --card-line: var(--ui-home-red-1); --card-text: var(--text-light); }
+.power-card-freeze { --card-bg: var(--ui-home-ice-3); --card-line: var(--ui-home-ice-2); --card-text: var(--text-light); }
+.power-card-yellow { --card-bg: var(--ui-home-sun-2); --card-line: var(--ui-home-sun-1); --card-text: var(--text-dark); }
+/* Pointer towards the power */
+.power-card::before {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--card-bg);
+  border: solid var(--card-line);
+  border-width: 2px 0 0 2px;
+}
+.power-card[data-side='below']::before { left: calc(var(--arrow) - 9px); top: -9px; transform: rotate(45deg); }
+.power-card[data-side='above']::before { left: calc(var(--arrow) - 9px); bottom: -9px; transform: rotate(225deg); }
+.power-card[data-side='right']::before { top: calc(var(--arrow) - 9px); left: -9px; transform: rotate(-45deg); }
+.power-card[data-side='left']::before { top: calc(var(--arrow) - 9px); right: -9px; transform: rotate(135deg); }
+.power-card-button {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  height: 44px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.power-card-button span { padding: 5px 12px; border-radius: 999px; }
+.power-card-button.is-main span { background: var(--card-text); color: var(--card-bg); }
+.power-card-yellow .is-main span { color: var(--ui-home-sun-1); }
+.home-screen .power-card-button:focus-visible { outline: none; }
+.power-card-button:focus-visible span { outline: 2px solid var(--card-text); outline-offset: 2px; }
+
+/* ==========================================================================
+   PAGE CHANGES AND POPUP ENTRANCES (only transform + opacity, so phones run them on the GPU)
+   ========================================================================== */
+:root { view-transition-name: none; }
+.page-stage { view-transition-name: page; }
+.page-enter { animation: ui-enter 200ms ease-out; --enter-opacity: 0; }
+
+/* Never swallow a tap while the page is still sliding */
+::view-transition { pointer-events: none; }
+::view-transition-group(page) { overflow: clip; }
+/* The old page stays solid underneath while the new one fades in on top: no dark flash in between */
+::view-transition-old(page) { animation: page-hold 260ms linear both; mix-blend-mode: normal; }
+::view-transition-new(page) { animation: page-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; mix-blend-mode: normal; }
+:root[data-nav="forward"] { --page-shift: 12%; }
+:root[data-nav="back"] { --page-shift: -12%; }
+@keyframes page-hold { from, to { opacity: 1; } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--page-shift, 0)); } }
+
+/* Not inherited, so a card inside a fading popup keeps its own start values */
+@property --enter-opacity { syntax: "*"; inherits: false; }
+@property --enter-scale { syntax: "*"; inherits: false; }
+@property --enter-y { syntax: "*"; inherits: false; }
+
+@keyframes ui-enter {
+  from {
+    opacity: var(--enter-opacity, 1);
+    transform: translateY(var(--enter-y, 0)) scale(var(--enter-scale, 1));
+  }
+}
+@utility animate-in {
+  animation: ui-enter var(--tw-duration, 200ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@utility animate-fade-in {
+  --enter-opacity: 0;
+  animation: ui-enter 200ms ease-out;
+}
+@utility fade-in { --enter-opacity: 0; }
+@utility zoom-in { --enter-scale: 0.8; }
+@utility zoom-in-75 { --enter-scale: 0.75; }
+@utility zoom-in-95 { --enter-scale: 0.95; }
+@utility slide-in-from-bottom { --enter-y: 100%; }
+@utility slide-in-from-bottom-2 { --enter-y: 0.5rem; }
+@utility slide-in-from-bottom-3 { --enter-y: 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in, .animate-fade-in, .page-enter { animation: none; }
+}
+
+/* Blurring the whole screen behind a popup is the slowest thing a cheap phone can be asked to draw */
+@media (pointer: coarse) {
+  .fixed.inset-0[class*="backdrop-blur"],
+  .absolute.inset-0[class*="backdrop-blur"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Match screens keep clear of the clock, the camera hole and the phone's Back / Home / Recents buttons */
+.game-safe {
+  padding: calc(env(safe-area-inset-top) + 0.375rem) calc(env(safe-area-inset-right) + 0.375rem)
+    calc(env(safe-area-inset-bottom) + 0.375rem) calc(env(safe-area-inset-left) + 0.375rem);
+}

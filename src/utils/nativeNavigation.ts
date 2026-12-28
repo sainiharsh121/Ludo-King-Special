@@ -114,6 +114,12 @@ export function useNativeNavigation(
   onResumeGame: (pausedDurationMs: number) => void
 ) {
   const pauseTimeRef = useRef<number | null>(null);
+  // The listeners are added once and read the newest callbacks here. Adding them again on every render would
+  // cost a native call per dice roll and leave short gaps in which Back does nothing.
+  const latest = useRef({ getState, dispatchAction, onPauseGame, onResumeGame });
+  useEffect(() => {
+    latest.current = { getState, dispatchAction, onPauseGame, onResumeGame };
+  });
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -125,29 +131,27 @@ export function useNativeNavigation(
         return;
       }
 
-      const state = getState();
-      const action = resolveBackAction(state);
+      const action = resolveBackAction(latest.current.getState());
       if (action) {
-        dispatchAction(action);
+        latest.current.dispatchAction(action);
       }
     });
 
     const stateListener = App.addListener('appStateChange', (state: AppState) => {
-      const currentScreen = getState().currentScreen;
+      const onBoard = latest.current.getState().currentScreen === 'GAME';
 
       if (!state.isActive) {
-        if (currentScreen === 'GAME') {
-          soundEngine.suspendAudio();
+        // Every screen goes quiet: the spin wheel and Snakes & Ladders play sounds too
+        soundEngine.suspendAudio();
+        if (onBoard) {
           pauseTimeRef.current = Date.now();
-          onPauseGame();
+          latest.current.onPauseGame();
         }
       } else {
-        if (currentScreen === 'GAME' && pauseTimeRef.current !== null) {
-          const pausedDurationMs = Date.now() - pauseTimeRef.current;
-          pauseTimeRef.current = null;
-          onResumeGame(pausedDurationMs);
-          soundEngine.resumeAudio();
-        }
+        soundEngine.resumeAudio();
+        const pausedAt = pauseTimeRef.current;
+        pauseTimeRef.current = null;
+        if (onBoard && pausedAt !== null) latest.current.onResumeGame(Date.now() - pausedAt);
       }
     });
 
@@ -155,5 +159,5 @@ export function useNativeNavigation(
       backListener.then(l => l.remove());
       stateListener.then(l => l.remove());
     };
-  }, [getState, dispatchAction, onPauseGame, onResumeGame]);
+  }, []);
 }

@@ -2,12 +2,23 @@ import { SavedGame, GameMode, BoardTheme, GameRules, Player, PassNPlaySubMode } 
 
 const STORAGE_KEY_SAVED_GAMES = 'ludo_saved_games';
 
+/** A save that was cut short or edited by hand must not reach the board, where it would crash the game. */
+function isUsableSave(game: SavedGame | null): boolean {
+  return (
+    !!game?.id &&
+    !!game.rules &&
+    Array.isArray(game.players) &&
+    game.players.every(p => !!p?.color && Array.isArray(p.pawns) && p.pawns.every(pawn => Number.isInteger(pawn?.step))) &&
+    !!game.players[game.activePlayerIndex]
+  );
+}
+
 export function getSavedGames(): SavedGame[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_SAVED_GAMES);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter(isUsableSave) : [];
   } catch (err) {
     console.error('Failed to load saved games:', err);
     return [];
