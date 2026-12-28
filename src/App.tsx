@@ -29,6 +29,7 @@ import { MobileFrame } from './components/MobileFrame';
 import { soundEngine } from './utils/soundEngine';
 import { useCoins } from './utils/useCoins';
 import { App as CapacitorApp } from '@capacitor/app';
+import { setSplashOpen } from './utils/uiMode';
 import { useNativeNavigation, BackAction } from './utils/nativeNavigation';
 import confetti from 'canvas-confetti';
 import { 
@@ -280,6 +281,8 @@ export const App: React.FC = () => {
     } catch {}
     return 'pin';
   });
+
+  useEffect(() => setSplashOpen(currentScreen === 'SPLASH'), [currentScreen]);
 
   // Keep localStorage and URL hash perfectly synchronized with active screen
   useEffect(() => {

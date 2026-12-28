@@ -28,6 +28,11 @@ store.set(UI_MODE_STORAGE_KEY, 'purple');
 check(loadUiMode() === 'light', 'an unknown saved value falls back to the default rules');
 applyUiMode('dark');
 check(root.dataset.uiMode === 'dark', 'applyUiMode sets data-ui-mode on <html>');
+const { systemBarsStyle } = await import('../src/utils/uiMode');
+check(systemBarsStyle('light', false) === 'LIGHT', 'Light: dark clock and battery icons on the pale page');
+check(systemBarsStyle('dark', false) === 'DARK' && systemBarsStyle('blue', false) === 'DARK', 'Blue and Dark: white clock and battery icons');
+check(systemBarsStyle('light', true) === 'DARK', 'the splash is dark in every look, so its icons stay white');
+check(/setSplashOpen\(currentScreen === 'SPLASH'\)/.test(fs.readFileSync('src/App.tsx', 'utf8')), 'the icons change when the splash closes');
 const main = fs.readFileSync('src/main.tsx', 'utf8');
 check(main.indexOf('applyUiMode(loadUiMode())') > -1 && main.indexOf('applyUiMode(loadUiMode())') < main.indexOf('createRoot('), 'the look is applied before the first paint');
 
