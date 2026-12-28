@@ -35,9 +35,11 @@ check('balance is shown with thousands separators', formatCoins(8350) === '8,350
 const home = fs.readFileSync(path.resolve(process.cwd(), 'src/components/HomeScreen.tsx'), 'utf8');
 const app = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
 check('lobby is built from components, not the old screenshot image', !/page2_lobby_clean/.test(home));
-check('lobby has Pass N Play, Snakes & Ladders and Vs Computer', /PASS N PLAY/.test(home) && /SNAKES &amp; LADDERS/.test(home) && /VS COMPUTER/.test(home));
-check('Online, Friends and Team Up are gone from the lobby', !/Online|Friends|Team ?Up|TEAM UP/i.test(home));
-check('Pass N Play card has a slot for the player\'s own picture', /PASS_N_PLAY_IMAGE/.test(home));
+check('lobby has Pass N Play, Snakes & Ladders and Vs Computer', /label="Pass N Play"/.test(home) && /label="Snakes & Ladders"/.test(home) && /label="Vs Computer"/.test(home));
+check('Friends and Team Up are gone from the lobby', !/Friends|Team ?Up/i.test(home));
+check('Play Online is shown as not ready yet', /label="Play Online"\s+tag="Soon"/.test(home));
+check('the ring shows the three board powers', /'Red Jump'/.test(home) && /'Freeze'/.test(home) && /'Yellow Jump'/.test(home));
+check('every picture used by the lobby exists in public/', [...home.matchAll(/"\/([\w.]+\.(?:webp|jpg|png))"/g)].every(m => fs.existsSync(path.resolve(process.cwd(), 'public', m[1]))));
 check('Vs Computer is playable (no locked toast)', /onStartVsComputer/.test(home) && !/showLockedToast/.test(home));
 check('lobby shows the coin balance and a dock with Home, Leaderboard and Settings', /formatCoins\(coins\)/.test(home) && /label="Home"/.test(home) && /label="Leaderboard"/.test(home) && /label="Settings"/.test(home) && /onClick=\{click\(onOpenSettings\)\}/.test(home));
 check('lobby profile comes from the saved profile (photo or emoji avatar)', /loadAdminProfile/.test(home) && /profile\.photo/.test(home));
