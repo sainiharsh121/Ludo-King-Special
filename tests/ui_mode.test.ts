@@ -26,6 +26,10 @@ check(/settings-light/.test(modal) && /settings-dark/.test(modal), 'settings sup
 const css = fs.readFileSync('src/index.css', 'utf8');
 check(/\.settings-light\s*\{/.test(css) && /\.settings-dark\s*\{/.test(css), 'dark and light settings colours live in index.css');
 
+const darkHexes = [...css.matchAll(/--ui-settings-dark-[\w-]+:\s*#([0-9a-f]{6})/g)].map(m => m[1]);
+check(darkHexes.length === 3 && darkHexes.every(h => h.slice(0, 2) === h.slice(2, 4) && h.slice(2, 4) === h.slice(4, 6)), 'dark mode surfaces are neutral grey, with no blue tint');
+check(!/ui-arcade-stage/.test(css.match(/\.settings-dark\s*\{[^}]*\}/)![0]), 'dark mode does not reuse the arcade blues');
+
 // ---- responsive sheets (settings + leaderboard) ----
 const sheet = fs.readFileSync('src/components/BottomSheet.tsx', 'utf8');
 check(/max-w-\[560px\]/.test(sheet) && /mx-auto/.test(sheet), 'on tablets and landscape the sheet stays a centred card, not edge to edge');

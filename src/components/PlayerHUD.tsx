@@ -58,6 +58,17 @@ export const PlayerHUD: React.FC<PlayerHUDProps> = ({
           boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.25), inset 0 -2px 4px rgba(0,0,0,0.5), 0 4px 10px rgba(0,0,0,0.6)',
         }}
       >
+        {/* Team tag (2v2): sits on the card edge facing away from the board, clear of token and dice */}
+        {player.team && (
+          <span
+            className={`absolute left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full border border-white/40 text-[11px] font-black leading-none tracking-wider whitespace-nowrap text-white shadow-md pointer-events-none z-10 ${
+              position.includes('top') ? '-top-3' : '-bottom-3'
+            } ${player.team === 'TEAM_A' ? 'bg-sky-700' : 'bg-rose-700'}`}
+          >
+            {player.team === 'TEAM_A' ? 'TEAM A' : 'TEAM B'}
+          </span>
+        )}
+
         {/* ================= 1. TOKEN PIN BADGE SOCKET (Narrower & compact as in Image 5) ================= */}
         <div className="relative flex-shrink-0">
           <div
@@ -95,17 +106,6 @@ export const PlayerHUD: React.FC<PlayerHUDProps> = ({
               >
                 <Swords className="w-2.5 h-2.5" />
               </div>
-            )}
-
-            {/* Team indicator badge if 2v2 */}
-            {player.team && (
-              <span
-                className={`absolute top-0 left-0 text-[8px] px-1 font-black rounded-br ${
-                  player.team === 'TEAM_A' ? 'bg-sky-500 text-white' : 'bg-rose-500 text-white'
-                }`}
-              >
-                {player.team === 'TEAM_A' ? 'A' : 'B'}
-              </span>
             )}
           </div>
         </div>

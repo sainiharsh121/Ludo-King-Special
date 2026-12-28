@@ -28,7 +28,8 @@ import {
   MIN_HAZARD_RESPAWN_MS,
   MAX_HAZARD_RESPAWN_MS
 } from './src/utils/boardCoordinates';
-import { TEAM_UP_TASKS, STORAGE_KEY_SELECTED_TASK } from './src/components/TeamUpTaskSelectionScreen';
+import { readFileSync, existsSync } from 'fs';
+import { NINE_TOKEN_COLORS } from './src/components/TokenPreviewSVG';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -857,83 +858,23 @@ console.log('\n--- TEST SUITE: Page 5B Team Up 4-Token Color Rules & Selection -
   assert(reloadedColors.p3 === '#7dc929', 'Reloaded Player 3 color from localStorage is Green (#7dc929)');
 }
 
-// ==================== TEST SUITE: Page 5C Team Up Penalty Task Selection Page ====================
-console.log('\n--- TEST SUITE: Page 5C Team Up Penalty Task Selection Page ---');
+// ==================== TEST SUITE: Team Up starts the match directly (no penalty task page) ====================
+console.log('\n--- TEST SUITE: Team Up starts the match directly ---');
 {
-  // 1. Task List & Exact Titles
-  assert(Array.isArray(TEAM_UP_TASKS), 'TEAM_UP_TASKS is an array');
-  assert(TEAM_UP_TASKS.length === 3, 'There are exactly 3 tasks for selection');
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  assert(!existsSync('src/components/TeamUpTaskSelectionScreen.tsx'), 'Penalty task page is removed');
+  assert(!/TASK_SELECTION|TeamUpTask/.test(appSource), 'App has no route to a penalty task page');
+  assert(
+    /<PassNPlayTeamUpSetupScreen[\s\S]*?handleStartPassNPlayMatch\(newPlayers, newRules, 'TEAM_UP'\)/.test(appSource),
+    'Play on Team Up setup starts a TEAM_UP match directly'
+  );
 
-  const task1 = TEAM_UP_TASKS.find((t: any) => t.id === 'task-1');
-  const task2 = TEAM_UP_TASKS.find((t: any) => t.id === 'task-2');
-  const task3 = TEAM_UP_TASKS.find((t: any) => t.id === 'task-3');
-
-  assert(task1 !== undefined, 'Task 1 exists');
-  assert(task1.title === 'Dance on Bhojpuri song', 'Task 1 title is exactly "Dance on Bhojpuri song"');
-  assert(task1.taskNumber === 1, 'Task 1 taskNumber is 1');
-  assert(task1.iconEmoji === '💃', 'Task 1 has dance emoji 💃');
-
-  assert(task2 !== undefined, 'Task 2 exists');
-  assert(task2.title === 'salute marna hai ladle', 'Task 2 title is exactly "salute marna hai ladle"');
-  assert(task2.taskNumber === 2, 'Task 2 taskNumber is 2');
-  assert(task2.iconEmoji === '🫡', 'Task 2 has salute emoji 🫡');
-
-  assert(task3 !== undefined, 'Task 3 exists');
-  assert(task3.title === 'Dhumka marna hai', 'Task 3 title is exactly "Dhumka marna hai"');
-  assert(task3.taskNumber === 3, 'Task 3 taskNumber is 3');
-  assert(task3.iconEmoji === '🕺', 'Task 3 has dhumka dance emoji 🕺');
-
-  // 2. Interactive Selection & State Transitions
-  let currentSelectedTaskId = 'task-1';
-  assert(currentSelectedTaskId === 'task-1', 'Default selected task is Task 1');
-
-  // Select Task 2
-  currentSelectedTaskId = 'task-2';
-  assert(currentSelectedTaskId === 'task-2', 'Successfully switched to Task 2 (salute marna hai ladle)');
-
-  // Select Task 3
-  currentSelectedTaskId = 'task-3';
-  assert(currentSelectedTaskId === 'task-3', 'Successfully switched to Task 3 (Dhumka marna hai)');
-
-  // 3. LocalStorage persistence
-  mockLocalStorage[STORAGE_KEY_SELECTED_TASK] = currentSelectedTaskId;
-  const savedTaskId = mockLocalStorage[STORAGE_KEY_SELECTED_TASK];
-  assert(savedTaskId === 'task-3', 'Task selection persisted in localStorage is task-3');
-
-  // 4. Team Up Play Button triggers task selection navigation
-  type Screen = 'PASS_N_PLAY_TEAM_UP_SETUP' | 'TEAM_UP_TASK_SELECTION' | 'GAME';
-  let activeScreen: Screen = 'PASS_N_PLAY_TEAM_UP_SETUP';
-  let pendingConfig: any = null;
-
-  const onTeamUpPlayClicked = (players: any, rules: any) => {
-    pendingConfig = { players, rules };
-    activeScreen = 'TEAM_UP_TASK_SELECTION';
-  };
-
-  const dummyPlayers = [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }, { id: 'p4' }];
-  const dummyRules = { friendlyKill: true };
-
-  onTeamUpPlayClicked(dummyPlayers, dummyRules);
-  assert(activeScreen === 'TEAM_UP_TASK_SELECTION', 'Clicking Play on Team Up setup transitions to TEAM_UP_TASK_SELECTION screen');
-  assert(pendingConfig !== null, 'Pending players and rules are saved for the match');
-  assert(pendingConfig.players.length === 4, 'All 4 Team Up players are preserved');
-
-  // 5. Confirming on Task Selection launches GAME
-  const onConfirmAndPlay = (selectedTask: any) => {
-    assert(selectedTask.title === 'Dhumka marna hai', 'Chosen task passed to match is Dhumka marna hai');
-    activeScreen = 'GAME';
-  };
-
-  onConfirmAndPlay(task3);
-  assert(activeScreen === 'GAME', 'Clicking Play on Task Selection launches GAME arena');
-
-  // 6. URL hash routing
-  const getScreenFromHash = (hash: string) => {
-    if (hash.includes('task') || hash.includes('penalty')) return 'TEAM_UP_TASK_SELECTION';
-    if (hash.includes('pass-team')) return 'PASS_N_PLAY_TEAM_UP_SETUP';
-    return 'HOME';
-  };
-  assert(getScreenFromHash('#task-selection') === 'TEAM_UP_TASK_SELECTION', 'URL hash #task-selection opens TEAM_UP_TASK_SELECTION directly');
+  const teamUpSource = readFileSync('src/components/PassNPlayTeamUpSetupScreen.tsx', 'utf8');
+  const defaults = teamUpSource.match(/DEFAULT_TEAMUP_COLORS[^=]*= \{([\s\S]*?)\};/)![1].match(/#[0-9a-f]{6}/g)!;
+  assert(
+    defaults.length === 4 && defaults.every(hex => NINE_TOKEN_COLORS.some(c => c.hex === hex)),
+    'All 4 default Team Up colours are in the palette'
+  );
 }
 
 // =========================================================================

@@ -75,7 +75,10 @@
   --ui-home-sun-2:     #e0a21a;
   --ui-home-sun-3:     #6b4306;
 
-  /* Settings sheet: light mode palette (dark mode reuses the arcade blues) */
+  /* Settings sheet: neutral dark mode palette (no blue tint) and light mode palette */
+  --ui-settings-dark-bg-1:    #181818;
+  --ui-settings-dark-bg-2:    #121212;
+  --ui-settings-dark-avatar:  #2a2a2a;
   --ui-settings-light-bg-1:   #f8fafc;
   --ui-settings-light-bg-2:   #e8eef8;
   --ui-settings-light-card:   #ffffff;
@@ -705,7 +708,8 @@
 
 /* ---- Settings sheet colours (dark / light), used through var(--set-*) ---- */
 .settings-dark {
-  --set-surface: linear-gradient(180deg, var(--ui-arcade-stage-2), var(--ui-arcade-stage-3));
+  --set-surface: linear-gradient(180deg, var(--ui-settings-dark-bg-1), var(--ui-settings-dark-bg-2));
+  --set-avatar-bg: var(--ui-settings-dark-avatar);
   --set-text: var(--text-light);
   --set-muted: rgba(255, 255, 255, 0.62);
   --set-card: rgba(255, 255, 255, 0.06);
@@ -719,6 +723,7 @@
 }
 .settings-light {
   --set-surface: linear-gradient(180deg, var(--ui-settings-light-bg-1), var(--ui-settings-light-bg-2));
+  --set-avatar-bg: var(--ui-arcade-stage-3);
   --set-text: var(--ui-settings-light-text);
   --set-muted: var(--ui-settings-light-muted);
   --set-card: var(--ui-settings-light-card);

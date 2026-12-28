@@ -60,7 +60,7 @@ Full, code-verified specifications live in [`session-compact/`](session-compact)
 - **Home:** the exact roll is required to finish. Classic tokens may enter the home column freely; **Quick Mode** locks the column until the player's first capture (tokens circle the track meanwhile).
 - **Freeze Star ❄️:** the token that lands on one is frozen for a turn and can be captured even on a safe square. **Jump Icon ⚡:** hops the token 1–5 cells (the first two icons may push backward); a forward jump that crosses the home-column entrance carries the token into its column.
 - **Ranks:** players finish one by one; finished players are skipped. The match ends when one player remains.
-- **Team Up:** Team A = seats 1 & 3, Team B = seats 2 & 4. A player who has finished keeps rolling and moves their partner's tokens; the team wins when all 8 tokens are home. A losing-team penalty task can be selected before the match.
+- **Team Up:** Team A = seats 1 & 3, Team B = seats 2 & 4. A player who has finished keeps rolling and moves their partner's tokens; the team wins when all 8 tokens are home.
 
 ---
 
@@ -81,7 +81,7 @@ src/
     LudoBoard.tsx            15×15 board, yards, home columns, tokens layer, hazards
     TokenPreviewSVG.tsx      5 token skins, 9-colour palette (NINE_TOKEN_COLORS), pin ring animation
     Dice3D.tsx, PlayerHUD.tsx, GameOverModal.tsx, SetupModal.tsx, ThemesModal.tsx, ...
-    HomeScreen.tsx, SplashScreen.tsx, PassNPlay*SetupScreen.tsx, TeamUpTaskSelectionScreen.tsx
+    HomeScreen.tsx, SplashScreen.tsx, PassNPlay*SetupScreen.tsx
   utils/
     gameRulesEngine.ts       ← the rules the game actually runs on (legal moves, captures, bonuses, jumps)
     boardCoordinates.ts      52-cell track, home columns, hazard cells, step → grid coordinates

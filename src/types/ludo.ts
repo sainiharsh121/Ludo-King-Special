@@ -96,22 +96,10 @@ export type AppScreen =
   | 'PASS_N_PLAY_SETUP' 
   | 'PASS_N_PLAY_CLASSIC_SETUP' 
   | 'PASS_N_PLAY_TEAM_UP_SETUP' 
-  | 'TEAM_UP_TASK_SELECTION'
   | 'SNAKE_PAGE_1'
   | 'SNAKE_PAGE_2'
   | 'SNAKE_GAME'
   | 'GAME';
-
-export type TeamUpTaskId = 'task-1' | 'task-2' | 'task-3';
-
-export interface TeamUpTaskOption {
-  id: TeamUpTaskId;
-  taskNumber: number;
-  title: string;
-  hindiDescription: string;
-  iconEmoji: string;
-  badge: string;
-}
 
 export interface SavedGame {
   id: string;

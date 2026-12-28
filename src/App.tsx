@@ -22,7 +22,6 @@ import { SplashScreen } from './components/SplashScreen';
 import { PassNPlaySetupScreen } from './components/PassNPlaySetupScreen';
 import { PassNPlayClassicSetupScreen } from './components/PassNPlayClassicSetupScreen';
 import { PassNPlayTeamUpSetupScreen } from './components/PassNPlayTeamUpSetupScreen';
-import { TeamUpTaskSelectionScreen } from './components/TeamUpTaskSelectionScreen';
 import { SnakePage1Screen } from './components/SnakePage1Screen';
 import { SnakePage2Screen } from './components/SnakePage2Screen';
 import { SnakeGameScreen } from './components/SnakeGameScreen';
@@ -175,9 +174,6 @@ export const getInitialScreen = (): AppScreen => {
       if (hash.includes('pass-team') || hash.includes('team-up-setup') || hash.includes('teamup') || hash.includes('team-up')) {
         return 'PASS_N_PLAY_TEAM_UP_SETUP';
       }
-      if (hash.includes('task') || hash.includes('penalty')) {
-        return 'TEAM_UP_TASK_SELECTION';
-      }
       if (hash.includes('pass') || hash.includes('setup') || hash.includes('page4') || hash.includes('page-4')) {
         return 'PASS_N_PLAY_SETUP';
       }
@@ -200,7 +196,6 @@ export const getInitialScreen = (): AppScreen => {
       'PASS_N_PLAY_SETUP', 
       'PASS_N_PLAY_CLASSIC_SETUP', 
       'PASS_N_PLAY_TEAM_UP_SETUP', 
-      'TEAM_UP_TASK_SELECTION',
       'SNAKE_PAGE_1',
       'SNAKE_PAGE_2',
       'SNAKE_GAME',
@@ -296,7 +291,6 @@ export const App: React.FC = () => {
         PASS_N_PLAY_SETUP: 'pass-n-play',
         PASS_N_PLAY_CLASSIC_SETUP: 'pass-classic',
         PASS_N_PLAY_TEAM_UP_SETUP: 'pass-team-up',
-        TEAM_UP_TASK_SELECTION: 'task-selection',
         SNAKE_PAGE_1: 'snake_page_1',
         SNAKE_PAGE_2: 'snake_page_2',
         SNAKE_GAME: 'snake_game',
@@ -320,8 +314,6 @@ export const App: React.FC = () => {
         setCurrentScreen('PASS_N_PLAY_CLASSIC_SETUP');
       } else if (hash.includes('pass-team') || hash.includes('team-up-setup') || hash.includes('teamup') || hash.includes('team-up')) {
         setCurrentScreen('PASS_N_PLAY_TEAM_UP_SETUP');
-      } else if (hash.includes('task') || hash.includes('penalty')) {
-        setCurrentScreen('TEAM_UP_TASK_SELECTION');
       } else if (hash.includes('pass') || hash.includes('setup') || hash.includes('page4') || hash.includes('page-4')) {
         setCurrentScreen('PASS_N_PLAY_SETUP');
       } else if (hash.includes('home') || hash.includes('lobby') || hash.includes('page3') || hash.includes('page-3')) {
@@ -337,17 +329,6 @@ export const App: React.FC = () => {
   }, []);
 
   // Game Setup & Rules
-  const [pendingTeamUpConfig, setPendingTeamUpConfig] = useState<{
-    players: Player[];
-    rules: GameRules;
-  } | null>(() => {
-    try {
-      const saved = localStorage.getItem('ludo_pending_teamup_config');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return null;
-  });
-
   const [rules, setRules] = useState<GameRules>(
     initialMatch?.rules || {
       openOnSixOnly: true,
@@ -1595,123 +1576,33 @@ export const App: React.FC = () => {
         /* ==================== 4. PAGE 5B: TEAM UP PLAYER SETUP (Image 2 Reference) ==================== */
         <PassNPlayTeamUpSetupScreen
           onBack={() => setCurrentScreen('PASS_N_PLAY_SETUP')}
-          onStartGame={(newPlayers, newRules) => {
-            const config = { players: newPlayers, rules: newRules };
-            setPendingTeamUpConfig(config);
-            try {
-              localStorage.setItem('ludo_pending_teamup_config', JSON.stringify(config));
-            } catch {}
-            setCurrentScreen('TEAM_UP_TASK_SELECTION');
-          }}
+          onStartGame={(newPlayers, newRules) => handleStartPassNPlayMatch(newPlayers, newRules, 'TEAM_UP')}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
           selectedToken={selectedToken}
           boardTheme={boardTheme}
           onLoadSavedGame={handleLoadSavedGame}
         />
-      ) : currentScreen === 'TEAM_UP_TASK_SELECTION' ? (
-        /* ==================== 5. PAGE 5C: TEAM UP PENALTY TASK SELECTION ==================== */
-        <TeamUpTaskSelectionScreen
-          onBack={() => setCurrentScreen('PASS_N_PLAY_TEAM_UP_SETUP')}
-          onStartGame={(_chosenTask) => {
-            let playersToStart = pendingTeamUpConfig?.players;
-            let rulesToStart = pendingTeamUpConfig?.rules;
-
-            if (!playersToStart || playersToStart.length !== 4) {
-              playersToStart = [
-                {
-                  id: 'p-blue',
-                  name: 'Player 1',
-                  color: 'BLUE',
-                  tokenColorHex: 'var(--seat-blue)',
-                  avatar: '🐉',
-                  team: 'TEAM_A',
-                  pawns: INITIAL_PAWNS('BLUE'),
-                  hasCaptured: false,
-                  consecutiveSixes: 0,
-                  rank: null,
-                  isActive: true,
-                },
-                {
-                  id: 'p-red',
-                  name: 'Player 2',
-                  color: 'RED',
-                  tokenColorHex: 'var(--seat-red)',
-                  avatar: '🦁',
-                  team: 'TEAM_B',
-                  pawns: INITIAL_PAWNS('RED'),
-                  hasCaptured: false,
-                  consecutiveSixes: 0,
-                  rank: null,
-                  isActive: true,
-                },
-                {
-                  id: 'p-green',
-                  name: 'Player 3',
-                  color: 'GREEN',
-                  tokenColorHex: 'var(--seat-green)',
-                  avatar: '🐯',
-                  team: 'TEAM_A',
-                  pawns: INITIAL_PAWNS('GREEN'),
-                  hasCaptured: false,
-                  consecutiveSixes: 0,
-                  rank: null,
-                  isActive: true,
-                },
-                {
-                  id: 'p-yellow',
-                  name: 'Player 4',
-                  color: 'YELLOW',
-                  tokenColorHex: 'var(--seat-purple)',
-                  avatar: '🦅',
-                  team: 'TEAM_B',
-                  pawns: INITIAL_PAWNS('YELLOW'),
-                  hasCaptured: false,
-                  consecutiveSixes: 0,
-                  rank: null,
-                  isActive: true,
-                },
-              ];
-            }
-
-            if (!rulesToStart) {
-              rulesToStart = {
-                openOnSixOnly: true,
-                mustCaptureToEnterHome: false,
-                threeSixesForfeit: true,
-                bonusOnCapture: true,
-                bonusOnHomeReach: true,
-                safeZoneMode: 'standard',
-                pawnSpeedMs: 250,
-                autoMoveSingleLegal: true,
-                friendlyKill: true,
-                oneTokenOut: false,
-              };
-            }
-
-            handleStartPassNPlayMatch(playersToStart, rulesToStart, 'TEAM_UP');
-          }}
-          soundEnabled={soundEnabled}
-          onToggleSound={toggleSound}
-        />
       ) : (
         /* ==================== 2. PASS & PLAY GAME ARENA (Reference Image Board) ==================== */
         <div className="w-full h-full ludo-king-match-bg text-slate-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto">
           
-          {/* Top In-Game Header */}
-          <header className="w-full flex items-center justify-center px-2.5 py-2 rounded-2xl bg-slate-900/80 border border-slate-700/60 shadow-lg backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <img src="/ludo_logo.svg" alt="Ludo" className="w-5 h-5 rounded-md shadow drop-shadow-sm" />
-              <span className="text-xs sm:text-sm font-black tracking-wide text-white flex items-center gap-1.5">
-                LUDO
-                {rules.oneTokenOut && (
-                  <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-400/30">
-                    1 Token Out
-                  </span>
-                )}
-              </span>
-            </div>
-          </header>
+          {/* Top In-Game Header (not shown in Team Up) */}
+          {gameMode !== 'TEAM_UP' && (
+            <header className="w-full flex items-center justify-center px-2.5 py-2 rounded-2xl bg-slate-900/80 border border-slate-700/60 shadow-lg backdrop-blur-md">
+              <div className="flex items-center gap-2">
+                <img src="/ludo_logo.svg" alt="Ludo" className="w-5 h-5 rounded-md shadow drop-shadow-sm" />
+                <span className="text-xs sm:text-sm font-black tracking-wide text-white flex items-center gap-1.5">
+                  LUDO
+                  {rules.oneTokenOut && (
+                    <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-400/30">
+                      1 Token Out
+                    </span>
+                  )}
+                </span>
+              </div>
+            </header>
+          )}
 
           {/* Central Game Arena Matching Reference Image */}
           <main className="w-full flex-1 flex flex-col justify-center my-1 sm:my-1.5">

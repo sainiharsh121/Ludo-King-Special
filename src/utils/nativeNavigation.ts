@@ -47,9 +47,6 @@ export function resolveBackAction(state: NavigationState): BackAction | null {
     case 'PASS_N_PLAY_TEAM_UP_SETUP':
       return { type: 'GO_TO', screen: 'PASS_N_PLAY_SETUP' };
 
-    case 'TEAM_UP_TASK_SELECTION':
-      return { type: 'GO_TO', screen: 'PASS_N_PLAY_TEAM_UP_SETUP' };
-
     case 'PASS_N_PLAY_SETUP':
       return { type: 'GO_TO', screen: 'HOME' };
 

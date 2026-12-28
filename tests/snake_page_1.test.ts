@@ -135,7 +135,7 @@ check('lobby tile opens the page', /onStartSnakesLadders=/.test(appSrc) && /onSt
   const s2 = appSrc.indexOf("hash.includes('snake')", s1 + 1);
   check('#snake_page_1 is recognised before the other hash checks (initial load and hash change)', s1 >= 0 && s1 < c1 && s2 > c1 && s2 < c2);
 }
-check('saved screen whitelist includes SNAKE_PAGE_1', /'TEAM_UP_TASK_SELECTION',\s*'SNAKE_PAGE_1'|'SNAKE_PAGE_1',\s*'TEAM_UP_TASK_SELECTION'|'GAME',\s*'SNAKE_PAGE_1'|'SNAKE_PAGE_1',\s*'GAME'/.test(appSrc));
+check('saved screen whitelist includes SNAKE_PAGE_1', /'PASS_N_PLAY_TEAM_UP_SETUP',\s*'SNAKE_PAGE_1'|'GAME',\s*'SNAKE_PAGE_1'|'SNAKE_PAGE_1',\s*'GAME'/.test(appSrc));
 // Review focus 5: hardware Back
 check('Android Back on the page goes to HOME', /case 'SNAKE_PAGE_1':\s*return \{ type: 'GO_TO', screen: 'HOME' \}/.test(navSrc));
 

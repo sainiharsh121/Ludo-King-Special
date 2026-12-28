@@ -364,7 +364,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
                   style={{ backgroundImage: 'linear-gradient(145deg, var(--ui-arcade-g1), var(--ui-arcade-g2) 55%, var(--ui-arcade-g4))' }}
                   data-testid="profile-picture"
                 >
-                  <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-3xl bg-[var(--ui-arcade-stage-3)]">
+                  <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-3xl bg-[var(--set-avatar-bg)]">
                     {profile.photo ? <img src={profile.photo} alt="Your profile" className="w-full h-full object-cover" /> : <span>{profile.avatar}</span>}
                   </div>
                 </div>
