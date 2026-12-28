@@ -4,12 +4,15 @@ import { formatCoins } from '../utils/coins';
 import { CoinIcon } from './CoinIcon';
 import { LeaderboardModal } from './LeaderboardModal';
 import { SpinWheelModal } from './SpinWheelModal';
+import { DailyGiftModal, MissionsModal } from './RewardModals';
 import { PowerCard, PowerIntro } from './PowerIntro';
 import { isPowerIntroSeen, markPowerIntroSeen } from '../utils/powerIntro';
 import { isSpinReady, SpinPrize } from '../utils/dailySpin';
-import { getOwnerLevel } from '../utils/playerStats';
+import { getOwnerLevel, getOwnerXp } from '../utils/playerStats';
+import { LEVEL_REWARD_COINS, nextCoinLevel } from '../utils/levels';
+import { currentStreak, giftInfo, missionsInfo } from '../utils/rewards';
 import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
-import { Snowflake, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Flame, Snowflake, Volume2, VolumeX, X, Zap } from 'lucide-react';
 
 interface HomeScreenProps {
   onStartPassNPlay: () => void;
@@ -22,6 +25,8 @@ interface HomeScreenProps {
   onSpinStart: (prize: SpinPrize) => void;
   /** The wheel has stopped: show what the prize changed. */
   onSpinEnd: () => void;
+  /** Adds coins of the daily gift or a mission. */
+  onCoins: (amount: number) => void;
   coins: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -186,6 +191,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   settingsOpen,
   onSpinStart,
   onSpinEnd,
+  onCoins,
   coins,
   soundEnabled,
   onToggleSound,
@@ -227,9 +233,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
   const shownCoins = heldCoins ?? coins;
 
+  // Read again on every render: the clock above, a claim or a new balance all render the page.
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [missionsOpen, setMissionsOpen] = useState(false);
+  const nextReward = nextCoinLevel(getOwnerXp());
+  const streak = currentStreak(now);
+
   /** Cards of the power intro on screen: all three the first time, one when a power is tapped. */
   const [introCards, setIntroCards] = useState<readonly PowerCard[] | null>(null);
-  const homeIsFree = !settingsOpen && !spinOpen && !leaderboardOpen && !introCards;
+  const homeIsFree = !settingsOpen && !spinOpen && !giftOpen && !missionsOpen && !leaderboardOpen && !introCards;
   useEffect(() => {
     if (!homeIsFree || isPowerIntroSeen()) return;
     const timer = setTimeout(() => setIntroCards(POWERS), 600);
@@ -356,16 +368,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           <div className="home-extras home-extras-left">
-            <ExtraButton image="/home_gift.webp" label="Daily Gift" onClick={click(() => showToast('Daily Gift is not ready yet'))} />
+            <ExtraButton image="/home_gift.webp" label="Daily Gift" ready={giftInfo(now).ready} onClick={click(() => { setNow(new Date()); setGiftOpen(true); })} />
           </div>
           <div className="home-extras home-extras-right">
             <ExtraButton image="/home_spin.webp" label="Spin" ready={isSpinReady(now)} onClick={click(() => { setNow(new Date()); setSpinOpen(true); })} />
-            <ExtraButton image="/home_missions.webp" label="Missions" onClick={click(() => showToast('Missions are not ready yet'))} />
+            <ExtraButton image="/home_missions.webp" label="Missions" ready={missionsInfo(now).anyReady} onClick={click(() => { setNow(new Date()); setMissionsOpen(true); })} />
           </div>
         </section>
 
         {/* ============================ GAME MODES ============================ */}
         <main className="home-modes">
+          <div className="home-glass home-next" role="group" aria-label="Next reward">
+            {streak > 0 && (
+              <span className="flex items-center gap-0.5 shrink-0 text-gold" aria-label={`${streak} ${streak === 1 ? 'win' : 'wins in a row'} against the computer`} role="img">
+                <Flame className="w-4 h-4" fill="currentColor" />
+                {streak}
+              </span>
+            )}
+            <span className="shrink-0">Level {nextReward.level}</span>
+            <span className="home-next-bar" aria-hidden="true">
+              <span style={{ width: `${Math.round(nextReward.progress * 100)}%` }} />
+            </span>
+            <span className="sr-only">{`${nextReward.xpLeft} XP left for`}</span>
+            <span className="flex items-center gap-1 shrink-0 text-gold">
+              <CoinIcon className="w-5 h-5" />
+              {LEVEL_REWARD_COINS}
+            </span>
+          </div>
           <ModeButton
             art={<img src="/home_online.webp" alt="" draggable={false} />}
             label="Play Online"
@@ -405,6 +434,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <LeaderboardModal open={leaderboardOpen} ownerName={profile.name} onClose={() => setLeaderboardOpen(false)} />
 
       <SpinWheelModal open={spinOpen} onClose={() => setSpinOpen(false)} onSpinStart={startSpin} onSpinEnd={endSpin} />
+
+      <DailyGiftModal open={giftOpen} onClose={() => setGiftOpen(false)} onCoins={onCoins} />
+      <MissionsModal open={missionsOpen} onClose={() => setMissionsOpen(false)} onCoins={onCoins} />
 
       {introCards && <PowerIntro powers={introCards} onClose={closeIntro} />}
 

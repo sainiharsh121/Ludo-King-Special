@@ -13,10 +13,10 @@ console.log('--- TEST SUITE: Theme shop ---');
 const check = (ok: boolean, msg: string) => { assert.ok(ok, msg); console.log(`✅ PASS: ${msg}`); };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-check(same(THEME_PRICES, { classic: 0, wood: 500, royal: 1000, neon: 1500 }), 'prices: classic free, wood 500, royal 1000, neon 1500');
+check(same(THEME_PRICES, { classic: 0, wood: 2500, royal: 6000, neon: 12000 }), 'prices: classic free, wood 2500, royal 6000, neon 12000');
 check(same(loadOwnedThemes(), ['classic']), 'a fresh phone owns only Classic');
 check(same(buyTheme('wood', 400), { ok: false, balance: 400, reason: 'not-enough' }) && !isThemeOwned('wood'), 'too few coins: nothing bought, nothing spent');
-check(same(buyTheme('wood', 600), { ok: true, balance: 100 }) && isThemeOwned('wood'), 'enough coins: theme bought and price taken');
+check(same(buyTheme('wood', 2600), { ok: true, balance: 100 }) && isThemeOwned('wood'), 'enough coins: theme bought and price taken');
 const again = buyTheme('wood', 600);
 check(!again.ok && again.balance === 600 && again.reason === 'owned', 'buying an owned theme spends nothing');
 check(buyTheme('classic', 0).reason === 'owned', 'Classic is always owned');

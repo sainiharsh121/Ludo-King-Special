@@ -47,7 +47,7 @@ export function prizeLabel(prize: SpinPrize): string {
 type SavedSpin = { day: string; label: string };
 
 /** Local calendar day; the text sorts in date order. */
-const dayOf = (d: Date) =>
+export const dayOf = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function loadSpin(): SavedSpin | null {
