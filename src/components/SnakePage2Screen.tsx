@@ -71,13 +71,13 @@ export const SnakePage2Screen: React.FC<SnakePage2ScreenProps> = ({ onBack, onSt
               onClick={() => selectBoard(b.id)}
               className={`relative flex flex-col items-center gap-1 p-1.5 rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
                 selected
-                  ? 'border-[var(--ui-arcade-g2)] bg-white/15 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
-                  : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
+                  ? 'border-[var(--ui-arcade-g2)] bg-ink/15 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
+                  : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
               }`}
             >
               <SnakeBoardView layout={b} className={`rounded-md ${selected ? '' : 'opacity-80'}`} label={`${b.name} thumbnail`} />
-              <span className="text-[11px] font-extrabold leading-tight text-center text-white">{b.name}</span>
-              <span className="text-[9px] leading-tight text-center text-white/60">{BOARD_TAGS[b.id]}</span>
+              <span className="text-[11px] font-extrabold leading-tight text-center text-ink">{b.name}</span>
+              <span className="text-[9px] leading-tight text-center text-ink/60">{BOARD_TAGS[b.id]}</span>
               {selected && (
                 <span
                   className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 rounded-full bg-[var(--ui-arcade-g2)] text-[var(--text-dark)]"

@@ -353,7 +353,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
             id="bots-heading"
             title="Computer players"
             hint={minBots > 0 ? 'At least one seat is the computer' : 'Seats played by the computer'}
-            action={<Bot className="w-4 h-4 text-[var(--ui-arcade-g1)]" aria-hidden="true" />}
+            action={<Bot className="w-4 h-4 text-gold" aria-hidden="true" />}
           />
           <Segmented
             label="Number of computer players"
@@ -400,8 +400,8 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                 aria-pressed={isSelected}
                 aria-label={`${opt.name}${isSelected ? `, ${slotLabel(assignedIndex)}` : ''}`}
                 className={`relative flex flex-col items-center justify-center gap-1 h-[5.25rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
-                  isSelected ? 'bg-white/15' : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
-                } ${isTargetSlot ? 'ring-2 ring-[var(--ui-arcade-g1)]' : ''}`}
+                  isSelected ? 'bg-ink/15' : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
+                } ${isTargetSlot ? 'ring-2 ring-gold' : ''}`}
                 style={isSelected ? { borderColor: opt.hex } : undefined}
               >
                 <TokenPreviewSVG
@@ -409,7 +409,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                   tokenType={selectedToken}
                   className={`w-9 h-11 transition-opacity ${isSelected ? '' : 'opacity-80'}`}
                 />
-                <span className={`text-[11px] font-bold leading-none ${isSelected ? 'text-white' : 'text-white/70'}`}>
+                <span className={`text-[11px] font-bold leading-none ${isSelected ? 'text-ink' : 'text-ink/70'}`}>
                   {opt.name}
                 </span>
                 {isSelected && (
@@ -428,7 +428,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
         <p
           role="status"
           className={`mt-2.5 flex items-center gap-1.5 text-[11px] font-bold ${
-            isExactQuotaMet ? 'text-emerald-300' : 'text-[var(--ui-arcade-g1)]'
+            isExactQuotaMet ? 'text-emerald-300 light:text-emerald-800' : 'text-gold'
           }`}
         >
           {isExactQuotaMet ? (
@@ -455,18 +455,18 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                 key={idx}
                 onClick={() => setActivePlayerSlot(idx)}
                 className={`flex items-center gap-2 p-1.5 rounded-xl border transition duration-150 cursor-pointer ${
-                  isTargetSlot ? 'border-[var(--ui-arcade-g2)] bg-white/10' : 'border-white/10 bg-white/5 hover:bg-white/10'
+                  isTargetSlot ? 'border-[var(--ui-arcade-g2)] bg-ink/10' : 'border-ink/10 bg-ink/5 hover:bg-ink/10'
                 }`}
               >
                 <span
-                  className="flex items-center justify-center w-12 h-12 shrink-0 rounded-lg border bg-slate-950/50"
+                  className="flex items-center justify-center w-12 h-12 shrink-0 rounded-lg border bg-ui-950/50"
                   style={{ borderColor: colorOption ? colorOption.hex : undefined }}
                   title={colorOption ? `${colorOption.name} token` : 'No colour chosen'}
                 >
                   {assignedHex ? (
                     <TokenPreviewSVG customHex={assignedHex} tokenType={selectedToken} className="w-8 h-10" />
                   ) : (
-                    <span className="text-xs font-black text-white/50" aria-hidden="true">+</span>
+                    <span className="text-xs font-black text-ink/50 light:text-ink/65" aria-hidden="true">+</span>
                   )}
                 </span>
 
@@ -481,10 +481,10 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
                     autoComplete="off"
                     aria-label={isBot ? `${slotLabel(idx)}, computer player, name is automatic` : `Player ${idx + 1} name`}
                     placeholder={`Player ${idx + 1}`}
-                    className={`w-full h-11 px-2.5 ${isBot ? 'pr-11 cursor-default text-white/75' : ''} rounded-lg border border-white/15 bg-slate-950/50 text-[13px] font-bold text-white placeholder:text-white/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
+                    className={`w-full h-11 px-2.5 ${isBot ? 'pr-11 cursor-default text-ink/75' : ''} rounded-lg border border-ink/15 bg-ui-950/50 text-[13px] font-bold text-ink placeholder:text-ink/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
                   />
                   {isBot && (
-                    <span className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-sky-400/20 text-[9px] font-black tracking-wide text-sky-200 pointer-events-none">
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-sky-400/20 text-[9px] font-black tracking-wide text-sky-200 light:text-sky-800 pointer-events-none">
                       BOT
                     </span>
                   )}

@@ -29,6 +29,7 @@ import { MobileFrame } from './components/MobileFrame';
 import { soundEngine } from './utils/soundEngine';
 import { useCoins } from './utils/useCoins';
 import { App as CapacitorApp } from '@capacitor/app';
+import { setSplashOpen } from './utils/uiMode';
 import { useNativeNavigation, BackAction } from './utils/nativeNavigation';
 import confetti from 'canvas-confetti';
 import { 
@@ -280,6 +281,8 @@ export const App: React.FC = () => {
     } catch {}
     return 'pin';
   });
+
+  useEffect(() => setSplashOpen(currentScreen === 'SPLASH'), [currentScreen]);
 
   // Keep localStorage and URL hash perfectly synchronized with active screen
   useEffect(() => {
@@ -1585,17 +1588,17 @@ export const App: React.FC = () => {
         />
       ) : (
         /* ==================== 2. PASS & PLAY GAME ARENA (Reference Image Board) ==================== */
-        <div className="w-full h-full ludo-king-match-bg text-slate-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto">
+        <div className="w-full h-full ludo-king-match-bg text-ui-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto">
           
           {/* Top In-Game Header (not shown in Team Up) */}
           {gameMode !== 'TEAM_UP' && (
-            <header className="w-full flex items-center justify-center px-2.5 py-2 rounded-2xl bg-slate-900/80 border border-slate-700/60 shadow-lg backdrop-blur-md">
+            <header className="w-full flex items-center justify-center px-2.5 py-2 rounded-2xl bg-ui-900/80 border border-ui-700/60 shadow-lg backdrop-blur-md">
               <div className="flex items-center gap-2">
                 <img src="/ludo_logo.svg" alt="Ludo" className="w-5 h-5 rounded-md shadow drop-shadow-sm" />
-                <span className="text-xs sm:text-sm font-black tracking-wide text-white flex items-center gap-1.5">
+                <span className="text-xs sm:text-sm font-black tracking-wide text-ink flex items-center gap-1.5">
                   LUDO
                   {rules.oneTokenOut && (
-                    <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-400/30">
+                    <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 light:text-emerald-800 font-bold border border-emerald-400/30">
                       1 Token Out
                     </span>
                   )}
@@ -1686,7 +1689,7 @@ export const App: React.FC = () => {
                 className={`p-2 rounded-xl transition-all shadow-md flex items-center justify-center cursor-pointer border ${
                   isGameMenuOpen
                     ? 'bg-amber-400 text-slate-950 border-amber-300 ring-2 ring-amber-400/50'
-                    : 'bg-slate-900/90 text-slate-300 hover:text-white hover:bg-slate-800 border-slate-700/80 backdrop-blur-md'
+                    : 'bg-ui-900/90 text-ui-300 hover:text-ink hover:bg-ui-800 border-ui-700/80 backdrop-blur-md'
                 }`}
                 title="Options"
                 aria-label="Game Menu"
@@ -1701,7 +1704,7 @@ export const App: React.FC = () => {
                     className="fixed inset-0 z-40"
                     onClick={() => setIsGameMenuOpen(false)}
                   />
-                  <div className="absolute bottom-full left-0 mb-2 w-40 rounded-2xl bg-slate-900/95 border border-slate-700/90 shadow-2xl backdrop-blur-xl p-1.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                  <div className="absolute bottom-full left-0 mb-2 w-40 rounded-2xl bg-ui-900/95 border border-ui-700/90 shadow-2xl backdrop-blur-xl p-1.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
                     {gameMode !== 'VS_COMPUTER' && exitablePlayers.length > 1 && phase !== 'GAME_OVER' && (
                       <button
                         onClick={() => {
@@ -1709,9 +1712,9 @@ export const App: React.FC = () => {
                           setIsGameMenuOpen(false);
                           setIsExitPlayerOpen(true);
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:text-white hover:bg-amber-500/20 active:bg-amber-500/30 transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-amber-300 light:text-amber-800 hover:text-ink hover:bg-amber-500/20 active:bg-amber-500/30 transition-colors cursor-pointer"
                       >
-                        <UserMinus className="w-4 h-4 text-amber-400" />
+                        <UserMinus className="w-4 h-4 text-amber-400 light:text-amber-700" />
                         <span>Exit Player</span>
                       </button>
                     )}
@@ -1721,9 +1724,9 @@ export const App: React.FC = () => {
                         setIsGameMenuOpen(false);
                         setIsExitConfirmOpen(true);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:text-white hover:bg-rose-500/20 active:bg-rose-500/30 transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-300 light:text-rose-700 hover:text-ink hover:bg-rose-500/20 active:bg-rose-500/30 transition-colors cursor-pointer"
                     >
-                      <LogOut className="w-4 h-4 text-rose-400" />
+                      <LogOut className="w-4 h-4 text-rose-400 light:text-rose-600" />
                       <span>Exit</span>
                     </button>
                   </div>
@@ -1733,8 +1736,8 @@ export const App: React.FC = () => {
 
             {/* Center Bottom Glassmorphic Mode Badge (Replacing dots indicator) */}
             <div className="flex items-center justify-center pointer-events-none select-none">
-              <div className="px-4 py-1.5 rounded-full bg-slate-900/60 backdrop-blur-md border border-white/20 shadow-[0_4px_20px_rgba(0,0,0,0.45)] flex items-center justify-center">
-                <span className="text-xs font-black tracking-widest uppercase text-amber-300 drop-shadow-sm">
+              <div className="px-4 py-1.5 rounded-full bg-ui-900/60 backdrop-blur-md border border-ink/20 shadow-[0_4px_20px_rgba(0,0,0,0.45)] flex items-center justify-center">
+                <span className="text-xs font-black tracking-widest uppercase text-amber-300 light:text-amber-800 drop-shadow-sm">
                   {gameMode === 'PASS_N_PLAY'
                     ? 'Classic'
                     : gameMode === 'TEAM_UP'
@@ -1779,14 +1782,14 @@ export const App: React.FC = () => {
       {/* Quick Mode Home Column Unlocked Pop Animation */}
       {homeUnlockAnimation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none animate-in fade-in zoom-in duration-300">
-          <div className="relative flex flex-col items-center gap-2 p-5 rounded-3xl bg-slate-900/95 border-2 border-amber-400/90 shadow-2xl backdrop-blur-xl max-w-xs text-center animate-bounce">
+          <div className="relative flex flex-col items-center gap-2 p-5 rounded-3xl bg-ui-900/95 border-2 border-amber-400/90 shadow-2xl backdrop-blur-xl max-w-xs text-center animate-bounce">
             <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/40">
               <Unlock className="w-8 h-8 text-slate-950 stroke-[2.5]" />
             </div>
-            <div className="text-sm font-black text-amber-300 tracking-wider uppercase">
+            <div className="text-sm font-black text-amber-300 light:text-amber-800 tracking-wider uppercase">
               Home Column Unlocked!
             </div>
-            <div className="text-xs font-bold text-white leading-snug">
+            <div className="text-xs font-bold text-ink leading-snug">
               {homeUnlockAnimation.playerName} killed a token!<br />
               Tokens can now enter the home column!
             </div>
@@ -1809,19 +1812,19 @@ export const App: React.FC = () => {
 
       {/* Exit Confirmation Dialog (Simple theme matching game) */}
       {isExitConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-xs bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-5 text-center relative overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-xs bg-ui-900 border border-ui-700/80 rounded-2xl shadow-2xl p-5 text-center relative overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Subtle glow effect */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
 
-            <h3 className="text-base font-bold text-white mb-5 relative z-10">
+            <h3 className="text-base font-bold text-ink mb-5 relative z-10">
               Do you want to exit?
             </h3>
 
             <div className="flex items-center gap-3 relative z-10">
               <button
                 onClick={handleCancelExit}
-                className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-bold text-sm border border-slate-700 transition cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-ui-800 hover:bg-ui-700 active:bg-ui-600 text-ui-200 font-bold text-sm border border-ui-700 transition cursor-pointer"
               >
                 No
               </button>
@@ -1838,11 +1841,11 @@ export const App: React.FC = () => {
 
       {/* Exit App Confirmation Dialog */}
       {isExitAppConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-xs bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-5 text-center relative overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-xs bg-ui-900 border border-ui-700/80 rounded-2xl shadow-2xl p-5 text-center relative overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
 
-            <h3 className="text-base font-bold text-white mb-5 relative z-10">
+            <h3 className="text-base font-bold text-ink mb-5 relative z-10">
               Do you want to exit the game?
             </h3>
 
@@ -1852,7 +1855,7 @@ export const App: React.FC = () => {
                   soundEngine.playButtonClick();
                   setIsExitAppConfirmOpen(false);
                 }}
-                className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-bold text-sm border border-slate-700 transition cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-ui-800 hover:bg-ui-700 active:bg-ui-600 text-ui-200 font-bold text-sm border border-ui-700 transition cursor-pointer"
               >
                 No
               </button>

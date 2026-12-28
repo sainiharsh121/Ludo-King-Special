@@ -34,7 +34,7 @@ import {
   saveCustomRules,
 } from '../utils/customSettings';
 import { MAX_HAZARD_COUNT } from '../utils/boardCoordinates';
-import { loadSettingsMode, saveSettingsMode, SettingsMode } from '../utils/uiMode';
+import { loadUiMode, saveUiMode, UiMode } from '../utils/uiMode';
 import { SnakeRulesPanel } from './SnakeRulesPanel';
 import { BottomSheet } from './BottomSheet';
 
@@ -238,7 +238,7 @@ const CountStepper: React.FC<{
 
 export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEnabled = true, onToggleSound }) => {
   const [activeTab, setActiveTab] = useState<Tab>('settings');
-  const [mode, setMode] = useState<SettingsMode>(() => loadSettingsMode());
+  const [mode, setMode] = useState<UiMode>(() => loadUiMode());
   const [profile, setProfile] = useState<AdminProfile>(() => loadAdminProfile());
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [rules, setRules] = useState<GameRules>(() => ({
@@ -265,9 +265,9 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
     });
   };
 
-  const setSettingsMode = (next: SettingsMode) => {
+  const changeMode = (next: UiMode) => {
     setMode(next);
-    saveSettingsMode(next);
+    saveUiMode(next);
   };
 
   const handlePhotoPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -300,21 +300,6 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
 
   const ghostButton = `flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-[var(--set-field)] hover:opacity-90 active:scale-95 transition cursor-pointer ${FOCUS}`;
 
-  const modeToggle = (
-    <button
-      type="button"
-      onClick={() => {
-        soundEngine.playButtonClick();
-        setSettingsMode(mode === 'dark' ? 'light' : 'dark');
-      }}
-      aria-label={mode === 'dark' ? 'Switch settings to light mode' : 'Switch settings to dark mode'}
-      title={mode === 'dark' ? 'Light mode' : 'Dark mode'}
-      className={`flex items-center justify-center w-9 h-9 rounded-full bg-[var(--set-field)] transition cursor-pointer ${FOCUS}`}
-    >
-      {mode === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-    </button>
-  );
-
   return (
     <BottomSheet
       open={isOpen}
@@ -322,8 +307,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
       title="Settings"
       subtitle="Saved automatically"
       icon={<img src="/ludo_logo.svg" alt="Ludo" className="w-9 h-9 shrink-0 rounded-xl shadow" />}
-      actions={modeToggle}
-      className={mode === 'light' ? 'settings-light' : 'settings-dark'}
+      className={`settings-${mode}`}
       style={{ backgroundImage: 'var(--set-surface)' }}
     >
       {/* Tabs */}
@@ -465,12 +449,13 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
                   </button>
                 }
               />
-              <Row icon={mode === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />} title="Appearance" hint="Look of this settings panel">
-                <Segmented<SettingsMode>
+              <Row icon={mode === 'light' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} title="Appearance" hint="Look of the whole game">
+                <Segmented<UiMode>
                   label="Appearance"
                   value={mode}
-                  onChange={setSettingsMode}
+                  onChange={changeMode}
                   options={[
+                    { value: 'blue', label: 'Blue' },
                     { value: 'dark', label: 'Dark' },
                     { value: 'light', label: 'Light' },
                   ]}

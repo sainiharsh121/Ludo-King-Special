@@ -17,7 +17,7 @@ const THEMES: { id: BoardTheme; name: string; desc: string; previewBg: string; b
     name: 'Classic King',
     desc: 'Official tournament white & primary quadrants',
     previewBg: 'bg-white',
-    border: 'border-slate-300',
+    border: 'border-slate-300', // mode-fixed: colours of the board itself
   },
   {
     id: 'wood',
@@ -52,20 +52,20 @@ export const ThemesModal: React.FC<ThemesModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-sm bg-slate-900 border-2 border-slate-700 rounded-3xl p-5 shadow-2xl flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-scrim/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-sm bg-ui-900 border-2 border-ui-700 rounded-3xl p-5 shadow-2xl flex flex-col">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-3 right-3 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white transition"
+          className="absolute top-3 right-3 p-1.5 rounded-full bg-ui-800 text-ui-400 hover:text-ink transition"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Title */}
         <div className="flex items-center gap-2 mb-4">
-          <Palette className="w-5 h-5 text-amber-400" />
-          <h3 className="text-lg font-black text-white">Board Themes</h3>
+          <Palette className="w-5 h-5 text-amber-400 light:text-amber-700" />
+          <h3 className="text-lg font-black text-ink">Board Themes</h3>
         </div>
 
         {/* Themes Grid */}
@@ -82,7 +82,7 @@ export const ThemesModal: React.FC<ThemesModalProps> = ({
                 className={`flex items-center justify-between p-3 rounded-2xl border-2 transition-all cursor-pointer ${
                   isSelected
                     ? 'border-amber-400 bg-amber-500/10 shadow-md ring-2 ring-amber-400/30'
-                    : 'border-slate-800 bg-slate-800/40 hover:bg-slate-800/80'
+                    : 'border-ui-800 bg-ui-800/40 hover:bg-ui-800/80'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -90,8 +90,8 @@ export const ThemesModal: React.FC<ThemesModalProps> = ({
                     <span className="text-xs">🎲</span>
                   </div>
                   <div>
-                    <h4 className="text-sm font-black text-white">{t.name}</h4>
-                    <p className="text-[10px] text-slate-400">{t.desc}</p>
+                    <h4 className="text-sm font-black text-ink">{t.name}</h4>
+                    <p className="text-[10px] text-ui-400">{t.desc}</p>
                   </div>
                 </div>
 
@@ -107,7 +107,7 @@ export const ThemesModal: React.FC<ThemesModalProps> = ({
 
         <button
           onClick={onClose}
-          className="w-full mt-5 py-2.5 rounded-2xl bg-slate-800 text-white font-black text-xs hover:bg-slate-700 transition"
+          className="w-full mt-5 py-2.5 rounded-2xl bg-ui-800 text-ink font-black text-xs hover:bg-ui-700 transition"
         >
           Close
         </button>

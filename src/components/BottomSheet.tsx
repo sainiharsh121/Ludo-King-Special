@@ -12,7 +12,7 @@ interface BottomSheetProps {
   /** Extra controls on the right of the title row (before the close button). */
   actions?: React.ReactNode;
   children: React.ReactNode;
-  /** Surface colours; defaults to the game's dark blue glass. */
+  /** Surface colours; defaults to the look chosen in Settings. */
   className?: string;
   style?: React.CSSProperties;
 }
@@ -33,15 +33,15 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ open, onClose, title, 
         aria-label="Close"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] cursor-default"
+        className="absolute inset-0 bg-scrim/55 backdrop-blur-[2px] cursor-default"
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`@container relative flex flex-col w-full max-w-[560px] mx-auto max-h-[85%] [@media(max-height:520px)]:max-h-[96%] rounded-t-[24px] border-t border-x border-white/15 shadow-[0_-10px_40px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom duration-200 ${className ?? 'text-white'}`}
+        className={`@container relative flex flex-col w-full max-w-[560px] mx-auto max-h-[85%] [@media(max-height:520px)]:max-h-[96%] rounded-t-[24px] border-t border-x border-ink/15 shadow-[0_-10px_40px_rgba(0,0,0,0.45)] animate-in slide-in-from-bottom duration-200 ${className ?? 'text-ink'}`}
         style={{
-          backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-stage-2), var(--ui-arcade-stage-3))',
+          backgroundImage: 'linear-gradient(180deg, var(--ui-sheet-1), var(--ui-sheet-2))',
           paddingBottom: 'env(safe-area-inset-bottom)',
           ...style,
         }}

@@ -43,9 +43,9 @@ export const SnakePlayerHUD: React.FC<SnakePlayerHUDProps> = ({
     <div className={`relative w-full flex flex-col ${isRight ? 'items-end' : 'items-start'} ${left ? 'opacity-45' : ''}`} data-testid={`snake-hud-${slot}`}>
       {/* player name + where they are */}
       <div className={`flex flex-col max-w-full mb-0.5 px-1 ${isRight ? 'items-end text-right' : 'items-start text-left'}`}>
-        <span className="max-w-[8.5rem] truncate text-[12px] font-black leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{name}</span>
-        <span className="flex items-center gap-1 text-[9px] font-bold leading-tight text-white/70">
-          {frozen && <Snowflake className="w-2.5 h-2.5 text-sky-300" aria-label="Frozen" />}
+        <span className="max-w-[8.5rem] truncate text-[12px] font-black leading-tight text-ink drop-shadow-[0_1px_2px_var(--ui-text-shade)]">{name}</span>
+        <span className="flex items-center gap-1 text-[9px] font-bold leading-tight text-ink/70">
+          {frozen && <Snowflake className="w-2.5 h-2.5 text-sky-300 light:text-sky-700" aria-label="Frozen" />}
           {status}
         </span>
       </div>
@@ -61,15 +61,15 @@ export const SnakePlayerHUD: React.FC<SnakePlayerHUDProps> = ({
               : 'border-slate-500/60 opacity-90 z-10'
           } ${isRight ? 'flex-row-reverse' : 'flex-row'}`}
           style={{
-            background: 'linear-gradient(180deg, var(--ui-match-bg-2) 0%, var(--ui-match-bg-3) 50%, var(--ui-match-bg-1) 100%)',
-            boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.25), inset 0 -2px 4px rgba(0,0,0,0.5), 0 4px 10px rgba(0,0,0,0.6)',
+            background: 'linear-gradient(180deg, var(--ui-hud-1) 0%, var(--ui-hud-2) 50%, var(--ui-hud-3) 100%)',
+            boxShadow: 'var(--ui-hud-shadow)',
           }}
         >
           {/* token box */}
           <div className="relative flex-shrink-0">
             <div
               className="w-8 h-11 sm:w-9 sm:h-12 rounded-xl flex items-center justify-center border border-sky-300/40 shadow-inner relative overflow-hidden px-0.5"
-              style={{ background: 'radial-gradient(circle at 40% 35%, var(--ui-arcade-stage-1) 0%, var(--ui-arcade-stage-2) 70%, var(--ui-cosmic-bg-3) 100%)' }}
+              style={{ background: 'radial-gradient(circle at 40% 35%, var(--ui-tile-1) 0%, var(--ui-tile-2) 70%, var(--ui-cosmic-bg-3) 100%)' }}
             >
               <TokenPreviewSVG
                 tokenType={tokenId}

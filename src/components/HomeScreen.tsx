@@ -51,7 +51,7 @@ const ProfileBadge: React.FC<{ profile: AdminProfile }> = ({ profile }) => (
   >
     <span
       className="flex items-center justify-center w-full h-full rounded-full overflow-hidden text-[22px] leading-none"
-      style={{ backgroundImage: 'linear-gradient(160deg, var(--ui-arcade-stage-1), var(--ui-arcade-stage-3))' }}
+      style={{ backgroundImage: 'linear-gradient(160deg, var(--ui-tile-1), var(--ui-tile-3))' }}
     >
       {profile.photo ? (
         <img src={profile.photo} alt="" draggable={false} className="w-full h-full object-cover" />
@@ -228,7 +228,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       className="home-screen relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] animate-in fade-in duration-500"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <img src="/app_bg.jpg" alt="" draggable={false} className="home-pattern" />
+      <img src="/app_bg.jpg" alt="" draggable={false} className="ui-photo home-pattern" />
 
       {/* ============================ HEADER ============================ */}
       <header className="relative z-20 flex items-center gap-2 px-3 pt-3">
@@ -242,9 +242,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         >
           <ProfileBadge profile={profile} />
           <span className="flex flex-col items-start gap-1.5 min-w-0 text-left">
-            <span className="max-w-full truncate text-sm leading-none font-extrabold text-[var(--text-light)]">{profile.name}</span>
+            <span className="max-w-full truncate text-sm leading-none font-extrabold text-ink">{profile.name}</span>
             <span className="flex items-center gap-1.5">
-              <span className="text-[11px] leading-none font-black tabular-nums whitespace-nowrap text-[var(--ui-arcade-g1)]">Lv {level.level}</span>
+              <span className="text-[11px] leading-none font-black tabular-nums whitespace-nowrap text-gold">Lv {level.level}</span>
               <span className="relative w-14 min-w-6 shrink h-1.5 rounded-full bg-black/35 overflow-hidden" aria-hidden="true">
                 <span
                   className="absolute inset-y-0 left-0 rounded-full bg-[var(--ui-arcade-g2)]"
@@ -263,18 +263,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           aria-label={`Coins: ${formatCoins(coins)}`}
         >
           <CoinIcon className="w-8 h-8" />
-          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums text-[var(--text-light)]">{formatCoins(coins)}</span>
+          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums text-ink">{formatCoins(coins)}</span>
         </div>
 
         <button
           type="button"
           onClick={click(onToggleSound)}
-          className="home-glass home-press flex items-center justify-center w-11 h-11 rounded-full shrink-0 text-[var(--ui-arcade-g1)]"
+          className="home-glass home-press flex items-center justify-center w-11 h-11 rounded-full shrink-0 text-gold"
           title="Toggle Sound"
           aria-label="Toggle Sound"
           aria-pressed={soundEnabled}
         >
-          {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 text-rose-300" />}
+          {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 text-rose-300 light:text-rose-700" />}
         </button>
       </header>
 
@@ -360,7 +360,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           role="status"
           aria-live="polite"
         >
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-950/95 border-2 border-amber-400/80 text-amber-200 text-sm font-bold shadow-2xl backdrop-blur-md">
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-ui-950/95 border-2 border-amber-400/80 text-amber-200 light:text-amber-800 text-sm font-bold shadow-2xl backdrop-blur-md">
             <span className="flex-1 drop-shadow">{toastMessage}</span>
             <button
               type="button"
@@ -368,7 +368,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 setToastMessage(null);
                 clearToastTimer();
               }}
-              className="p-1 rounded-full text-slate-400 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
+              className="p-1 rounded-full text-ui-400 hover:text-ink transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
               aria-label="Dismiss message"
             >
               <X className="w-3.5 h-3.5" />

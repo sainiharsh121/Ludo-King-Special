@@ -10,7 +10,7 @@ export type BuyThemeResult = 'ok' | 'owned' | 'not-enough';
 
 /** Board base colour per theme, used for the small preview. */
 const SWATCH_BASE: Record<BoardTheme, string> = {
-  classic: 'bg-white border-slate-300',
+  classic: 'bg-white border-slate-300', // mode-fixed: colours of the board itself
   wood: 'bg-amber-900 border-amber-700',
   royal: 'bg-indigo-950 border-indigo-600',
   neon: 'bg-slate-950 border-cyan-400',
@@ -87,23 +87,23 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ themes, currentTheme, 
               onClick={() => choose(t.id, t.name)}
               className={`relative flex flex-col items-center gap-1.5 py-3 rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${focusRing} ${
                 active || selected
-                  ? 'border-[var(--ui-arcade-g2)] bg-white/15'
-                  : 'border-white/15 bg-white/5 hover:bg-white/10'
+                  ? 'border-[var(--ui-arcade-g2)] bg-ink/15'
+                  : 'border-ink/15 bg-ink/5 hover:bg-ink/10'
               }`}
             >
               <span className="relative">
                 <ThemeSwatch theme={t.id} className={`w-10 h-10 ${owned ? '' : 'opacity-50'}`} />
                 {!owned && (
                   <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-                    <Lock className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]" />
+                    <Lock className="w-4 h-4 text-[var(--text-light)] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]" />
                   </span>
                 )}
               </span>
               <span className="text-xs font-bold">{t.name}</span>
               {owned ? (
-                <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">{active ? 'In use' : 'Owned'}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-ink/50 light:text-ink/65">{active ? 'In use' : 'Owned'}</span>
               ) : (
-                <span className="flex items-center gap-1 text-[11px] font-black tabular-nums text-[var(--ui-arcade-g1)]">
+                <span className="flex items-center gap-1 text-[11px] font-black tabular-nums text-gold">
                   <CoinIcon className="w-3.5 h-3.5" />
                   {formatCoins(THEME_PRICES[t.id])}
                 </span>
@@ -119,21 +119,21 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ themes, currentTheme, 
       </div>
 
       {pendingTheme && (
-        <div className="flex items-center gap-2 p-2.5 rounded-xl border border-white/15 bg-white/5" role="group" aria-label="Confirm purchase">
+        <div className="flex items-center gap-2 p-2.5 rounded-xl border border-ink/15 bg-ink/5" role="group" aria-label="Confirm purchase">
           <p className="flex-1 text-xs font-bold leading-snug">
             Unlock {pendingTheme.name} for {formatCoins(THEME_PRICES[pendingTheme.id])} coins?
             {short ? (
-              <span className="block text-[11px] font-black text-[var(--ui-arcade-g1)]" role="status">
+              <span className="block text-[11px] font-black text-gold" role="status">
                 Need {formatCoins(THEME_PRICES[pendingTheme.id] - coins)} more coins
               </span>
             ) : (
-              <span className="block text-[10px] font-semibold text-white/50">You have {formatCoins(coins)}</span>
+              <span className="block text-[10px] font-semibold text-ink/50 light:text-ink/65">You have {formatCoins(coins)}</span>
             )}
           </p>
           <button
             type="button"
             onClick={() => setPending(null)}
-            className={`h-9 px-3 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/15 cursor-pointer transition ${focusRing}`}
+            className={`h-9 px-3 rounded-lg text-xs font-bold bg-ink/10 hover:bg-ink/15 cursor-pointer transition ${focusRing}`}
           >
             Cancel
           </button>
