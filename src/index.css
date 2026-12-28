@@ -64,6 +64,17 @@
   --ui-phone-speaker:  #020617;
   --ui-lobby-bg:       #072d6d;
 
+  /* Home screen: the three power orbs */
+  --ui-home-red-1:     #ff8f86;
+  --ui-home-red-2:     #c81e2b;
+  --ui-home-red-3:     #4f0a12;
+  --ui-home-ice-1:     #ffffff;
+  --ui-home-ice-2:     #7cc6f2;
+  --ui-home-ice-3:     #1f6aa8;
+  --ui-home-sun-1:     #fff3b0;
+  --ui-home-sun-2:     #e0a21a;
+  --ui-home-sun-3:     #6b4306;
+
   /* Settings sheet: light mode palette (dark mode reuses the arcade blues) */
   --ui-settings-light-bg-1:   #f8fafc;
   --ui-settings-light-bg-2:   #e8eef8;
@@ -718,4 +729,271 @@
   --set-accent-soft: rgba(37, 99, 235, 0.10);
   --set-on: var(--ui-settings-on);
   color: var(--set-text);
+}
+
+/* ==================== HOME SCREEN ==================== */
+.home-screen {
+  /* same surface as GLASS_BG in SetupUI.tsx */
+  --glass-bg: rgba(7, 18, 45, 0.62);
+  background: var(--ui-lobby-bg);
+}
+.home-pattern {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.home-glass {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 45%), var(--glass-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.home-press {
+  cursor: pointer;
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+.home-press:active {
+  transform: scale(0.96);
+  filter: brightness(1.15);
+}
+.home-screen button:focus-visible {
+  outline: 2px solid var(--ui-arcade-g1);
+  outline-offset: 2px;
+}
+.home-body {
+  gap: 12px;
+  padding: 6px 14px 14px;
+}
+
+/* The stage is a 360 x 312 drawing that scales to the free space; --u is one drawing unit. */
+.home-hero {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-inline: -14px;
+  container-type: size;
+}
+.home-stage {
+  --u: min(calc(100cqw / 360), calc(100cqh / 312));
+  position: absolute;
+  left: 50%;
+  bottom: calc((100cqh - 312 * var(--u)) * 0.3);
+  width: calc(360 * var(--u));
+  height: calc(312 * var(--u));
+  transform: translateX(-50%);
+}
+.home-ring {
+  position: absolute;
+  left: calc(55 * var(--u));
+  top: calc(35 * var(--u));
+  width: calc(250 * var(--u));
+  height: calc(250 * var(--u));
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 70%);
+  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.07), 0 0 26px rgba(190, 215, 255, 0.2);
+}
+.home-board {
+  position: absolute;
+  left: calc(52 * var(--u));
+  top: calc(94 * var(--u));
+  width: calc(256 * var(--u));
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 10px rgba(8, 6, 18, 0.5));
+}
+.home-power {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  width: calc(96 * var(--u));
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.home-power-red { left: 50%; top: calc(3 * var(--u)); --o1: var(--ui-home-red-1); --o2: var(--ui-home-red-2); --o3: var(--ui-home-red-3); }
+.home-power-freeze { left: calc(62 * var(--u)); top: calc(196 * var(--u)); --o1: var(--ui-home-ice-1); --o2: var(--ui-home-ice-2); --o3: var(--ui-home-ice-3); }
+.home-power-yellow { left: calc(298 * var(--u)); top: calc(196 * var(--u)); --o1: var(--ui-home-sun-1); --o2: var(--ui-home-sun-2); --o3: var(--ui-home-sun-3); }
+.home-orb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  border-radius: 50%;
+  border: calc(3 * var(--u)) solid var(--o2);
+  color: var(--o1);
+  background: radial-gradient(circle at 50% 28%, var(--o2), var(--o3) 78%);
+  box-shadow: inset 0 0 0 1.5px var(--o1), inset 0 calc(-6 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.35), 0 4px 10px rgba(8, 6, 18, 0.5);
+}
+.home-orb::after {
+  content: '';
+  position: absolute;
+  inset: calc(-5 * var(--u));
+  border-radius: 50%;
+  box-shadow: 0 0 calc(16 * var(--u)) calc(3 * var(--u)) var(--o2);
+  animation: home-orb-glow 2.6s ease-in-out infinite;
+}
+.home-power-freeze .home-orb::after { animation-delay: 0.85s; }
+.home-power-yellow .home-orb::after { animation-delay: 1.7s; }
+.home-orb svg {
+  width: 56%;
+  height: 56%;
+  filter: drop-shadow(0 0 4px var(--o1));
+}
+.home-power-red svg, .home-power-yellow svg { fill: currentColor; }
+.home-power:active .home-orb { filter: brightness(1.25); }
+.home-power-label {
+  font-size: max(11px, calc(12 * var(--u)));
+  line-height: 1.1;
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--o1);
+  text-shadow: 0 1px 3px rgba(10, 6, 20, 0.95), 0 0 6px rgba(10, 6, 20, 0.7);
+}
+@keyframes home-orb-glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-orb::after { animation: none; opacity: 0.6; }
+}
+
+.home-extras {
+  position: absolute;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home-extras-left { left: 14px; }
+.home-extras-right { right: 14px; }
+.home-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 66px;
+}
+.home-extra-disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(44px, 16cqh, 58px);
+  height: clamp(44px, 16cqh, 58px);
+  border-radius: 50%;
+}
+.home-extra-disc img { width: 72%; height: 72%; object-fit: contain; }
+.home-extra-label {
+  position: relative;
+  margin-top: -7px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(7, 18, 45, 0.92);
+  font-size: 11px;
+  line-height: 1.1;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--text-light);
+}
+
+.home-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.home-mode {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: clamp(56px, 9.5vh, 72px);
+  padding: 0 12px 0 10px;
+  border-radius: 16px;
+  text-align: left;
+}
+.home-mode-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  height: 46px;
+}
+.home-mode-art img, .home-mode-art svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(8, 6, 18, 0.55));
+}
+.home-mode-label {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.15;
+  font-weight: 900;
+  color: var(--text-light);
+  text-shadow: 0 1px 2px rgba(10, 6, 20, 0.7);
+}
+.home-tag {
+  position: absolute;
+  top: -7px;
+  right: 14px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ui-arcade-g1);
+  color: var(--text-dark);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.home-dock {
+  display: flex;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 50%), rgba(7, 18, 45, 0.8);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  padding-bottom: max(env(safe-area-inset-bottom), 10px);
+}
+.home-dock-item {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 62px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+}
+.home-dock-item.is-active {
+  color: var(--ui-arcade-g1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 2px 0 var(--ui-arcade-g2);
+}
+
+/* Very narrow phones */
+@media (max-width: 350px) {
+  .home-mode { gap: 6px; padding: 0 8px; }
+  .home-mode-art { flex-basis: 38px; }
+  .home-mode-label { font-size: 13.5px; }
+}
+
+/* Phone held sideways: the ring on the left, the modes on the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  .home-body { flex-direction: row; align-items: center; }
+  .home-hero { align-self: stretch; margin-left: 0; margin-right: 0; }
+  .home-stage { left: 42%; }
+  .home-modes { flex: 1 1 0; }
+  .home-dock-item { height: 46px; }
 }

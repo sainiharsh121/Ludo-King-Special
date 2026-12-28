@@ -5,7 +5,7 @@ import { CoinIcon } from './CoinIcon';
 import { LeaderboardModal } from './LeaderboardModal';
 import { getOwnerLevel } from '../utils/playerStats';
 import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
-import { Volume2, VolumeX, Sparkles, X } from 'lucide-react';
+import { Snowflake, Volume2, VolumeX, X, Zap } from 'lucide-react';
 
 interface HomeScreenProps {
   onStartPassNPlay: () => void;
@@ -17,19 +17,37 @@ interface HomeScreenProps {
   coins: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
-  onShowSplash?: () => void;
 }
 
-/** Card pictures (public/). Swap the files to change the look of a card. */
-const PASS_N_PLAY_IMAGE = '/card_pass_n_play.png';
-const SNAKES_LADDERS_IMAGE = '/card_snakes_ladders.png';
-const VS_COMPUTER_IMAGE = '/card_vs_computer.png';
+/** The three board powers on the ring. Names and hints match the Powers section in Settings. */
+const POWERS = [
+  { id: 'red', label: 'Red Jump', hint: 'jumps 1 to 5 steps forward or backward', Icon: Zap },
+  { id: 'freeze', label: 'Freeze', hint: 'a token that lands on it is frozen', Icon: Snowflake },
+  { id: 'yellow', label: 'Yellow Jump', hint: 'jumps 1 to 5 steps forward only', Icon: Zap },
+] as const;
+
+/** Glass button of one game mode: picture on the left, name on the right. */
+const ModeButton: React.FC<{ art: React.ReactNode; label: string; tag?: string; onClick: () => void }> = ({ art, label, tag, onClick }) => (
+  <button type="button" onClick={onClick} className="home-glass home-press home-mode" aria-label={tag ? `${label} (${tag})` : label}>
+    <span className="home-mode-art" aria-hidden="true">{art}</span>
+    <span className="home-mode-label">{label}</span>
+    {tag && <span className="home-tag">{tag}</span>}
+  </button>
+);
+
+/** Round picture button with a name plate (Daily Gift, Spin, Missions). */
+const ExtraButton: React.FC<{ image: string; label: string; onClick: () => void }> = ({ image, label, onClick }) => (
+  <button type="button" onClick={onClick} className="home-press home-extra">
+    <span className="home-glass home-extra-disc"><img src={image} alt="" draggable={false} /></span>
+    <span className="home-extra-label">{label}</span>
+  </button>
+);
 
 /** Round gold-ringed profile badge: the player's photo, or their emoji avatar. */
 const ProfileBadge: React.FC<{ profile: AdminProfile }> = ({ profile }) => (
   <span
     className="relative flex items-center justify-center w-11 h-11 shrink-0 rounded-full p-[3px] shadow-[0_3px_8px_rgba(0,0,0,0.55)]"
-    style={{ backgroundImage: 'linear-gradient(145deg, var(--ui-arcade-g1), var(--ui-arcade-g2) 55%, var(--ui-arcade-g4))' }}
+    style={{ backgroundImage: 'linear-gradient(145deg, var(--ui-arcade-g1), var(--ui-arcade-g2) 55%, var(--ui-arcade-g3))' }}
   >
     <span
       className="flex items-center justify-center w-full h-full rounded-full overflow-hidden text-[22px] leading-none"
@@ -112,7 +130,23 @@ const GearIcon: React.FC<{ className?: string }> = ({ className }) => {
   );
 };
 
-/** One slot of the bottom dock: icon over a small label; the current page gets a gold pill. */
+/** Two players side by side (Pass N Play). */
+const PeopleIcon: React.FC = () => {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <GoldGradient id={id} />
+      <g fill={`url(#${id})`} stroke={DOCK_STROKE} strokeWidth="1.2" strokeLinejoin="round">
+        <circle cx="27" cy="13" r="5.5" />
+        <path d="M17.5 33v-3.5a9.5 9.5 0 0 1 19 0V33z" />
+        <circle cx="15" cy="14.5" r="6.5" />
+        <path d="M3.5 36v-3a11.5 11.5 0 0 1 23 0v3z" />
+      </g>
+    </svg>
+  );
+};
+
+/** One slot of the bottom dock: icon over its label; the current page is highlighted. */
 const DockItem: React.FC<{
   icon: React.ReactNode;
   label: string;
@@ -125,20 +159,10 @@ const DockItem: React.FC<{
     onClick={onClick}
     aria-label={ariaLabel ?? label}
     aria-current={active ? 'page' : undefined}
-    className={`group relative flex flex-1 flex-col items-center justify-center gap-1 h-full rounded-2xl cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
-      active ? 'bg-white/15 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)]' : 'hover:bg-white/5'
-    }`}
+    className={`home-dock-item ${active ? 'is-active' : ''}`}
   >
-    <span className={`transition duration-200 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)] ${active ? '' : 'opacity-80 group-hover:opacity-100'}`}>
-      {icon}
-    </span>
-    <span
-      className={`text-[10px] leading-none font-extrabold tracking-wider uppercase ${
-        active ? 'text-[var(--ui-arcade-g1)]' : 'text-[var(--text-light)] opacity-70'
-      }`}
-    >
-      {label}
-    </span>
+    {icon}
+    <span>{label}</span>
   </button>
 );
 
@@ -151,7 +175,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   coins,
   soundEnabled,
   onToggleSound,
-  onShowSplash,
 }) => {
   const [profile, setProfile] = useState<AdminProfile>(() => loadAdminProfile());
   const [level, setLevel] = useState(() => getOwnerLevel(profile.name));
@@ -202,18 +225,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div
-      className="relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] bg-[var(--ui-lobby-bg)] animate-in fade-in duration-500"
+      className="home-screen relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] animate-in fade-in duration-500"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      {/* Background: dark Ludo-board pattern */}
-      <img
-        src="/app_bg.jpg"
-        alt=""
-        draggable={false}
-        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
-      />
-      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-950/40 to-transparent pointer-events-none" />
-      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-slate-950/50 to-transparent pointer-events-none" />
+      <img src="/app_bg.jpg" alt="" draggable={false} className="home-pattern" />
 
       {/* ============================ HEADER ============================ */}
       <header className="relative z-20 flex items-center gap-2 px-3 pt-3">
@@ -221,17 +236,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <button
           type="button"
           onClick={click(onOpenSettings)}
-          className="flex items-center gap-2 min-w-0 pr-3 rounded-full border border-white/15 backdrop-blur-md cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
+          className="home-glass home-press flex items-center gap-2 min-w-0 h-12 pr-4 rounded-full"
           title="Profile"
           aria-label={`Profile: ${profile.name}, level ${level.level}`}
         >
           <ProfileBadge profile={profile} />
-          <span className="flex flex-col items-start gap-1 min-w-0 text-left">
-            <span className="truncate text-[13px] leading-none font-extrabold text-[var(--text-light)]">{profile.name}</span>
+          <span className="flex flex-col items-start gap-1.5 min-w-0 text-left">
+            <span className="max-w-full truncate text-sm leading-none font-extrabold text-[var(--text-light)]">{profile.name}</span>
             <span className="flex items-center gap-1.5">
-              <span className="text-[10px] leading-none font-black tabular-nums text-[var(--ui-arcade-g1)]">Lv {level.level}</span>
-              <span className="relative w-14 h-1.5 rounded-full bg-white/15 overflow-hidden" aria-hidden="true">
+              <span className="text-[11px] leading-none font-black tabular-nums whitespace-nowrap text-[var(--ui-arcade-g1)]">Lv {level.level}</span>
+              <span className="relative w-14 min-w-6 shrink h-1.5 rounded-full bg-black/35 overflow-hidden" aria-hidden="true">
                 <span
                   className="absolute inset-y-0 left-0 rounded-full bg-[var(--ui-arcade-g2)]"
                   style={{ width: `${Math.round((level.xpIntoLevel / level.xpForNext) * 100)}%` }}
@@ -243,140 +257,101 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div className="flex-1" />
 
-        {/* Coins: glass pill with a thin gold rim, coin sitting on its left edge */}
         <div
-          className="flex items-center gap-1.5 h-9 pl-0.5 pr-3.5 rounded-full border-[1.5px] border-amber-300/70 backdrop-blur-md shadow-[0_4px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.18)]"
-          style={{ backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05))' }}
+          className="home-glass flex items-center gap-1.5 h-11 pl-1.5 pr-3.5 rounded-full shrink-0"
           role="status"
           aria-label={`Coins: ${formatCoins(coins)}`}
         >
-          <CoinIcon className="w-8 h-8 -my-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]" />
-          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums tracking-wide text-[var(--ui-arcade-g1)] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-            {formatCoins(coins)}
-          </span>
+          <CoinIcon className="w-8 h-8" />
+          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums text-[var(--text-light)]">{formatCoins(coins)}</span>
         </div>
 
         <button
           type="button"
           onClick={click(onToggleSound)}
-          className="p-2 rounded-full border border-white/20 backdrop-blur-md text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
-          style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
+          className="home-glass home-press flex items-center justify-center w-11 h-11 rounded-full shrink-0 text-[var(--ui-arcade-g1)]"
           title="Toggle Sound"
           aria-label="Toggle Sound"
+          aria-pressed={soundEnabled}
         >
-          {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-rose-400" />}
+          {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 text-rose-300" />}
         </button>
-
-        {onShowSplash && (
-          <button
-            type="button"
-            onClick={click(onShowSplash)}
-            className="p-2 rounded-full border border-white/20 backdrop-blur-md text-amber-300 hover:text-white transition cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}
-            title="Preview Page 1 (Splash Screen)"
-            aria-label="Preview Page 1"
-          >
-            <Sparkles className="w-4 h-4" />
-          </button>
-        )}
       </header>
 
-      {/* ============================ LOGO + MODES (centred on the screen) ============================ */}
-      <div className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center gap-7 px-4">
-        <img
-          src="/ludo_sticker_cutout.png"
-          alt="Ludo"
-          draggable={false}
-          className="w-[62%] max-h-[26%] object-contain select-none pointer-events-none drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
-          style={{ aspectRatio: '1100 / 736' }}
-        />
+      <div className="home-body relative z-10 flex-1 min-h-0 flex flex-col">
+        {/* ============================ RING, BOARD AND POWERS ============================ */}
+        <section className="home-hero" aria-label="Ludo">
+          <div className="home-stage">
+            <div className="home-ring" aria-hidden="true" />
+            <h1 className="sr-only">Ludo</h1>
+            <img src="/home_board.webp" alt="" draggable={false} className="home-board" />
+            {POWERS.map(({ id, label, hint, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={click(() => showToast(`${label}: ${hint}`))}
+                className={`home-power home-power-${id}`}
+                aria-label={`${label}: ${hint}`}
+              >
+                <span className="home-orb"><Icon aria-hidden="true" /></span>
+                <span className="home-power-label">{label}</span>
+              </button>
+            ))}
+          </div>
 
-        {/* 2 x 2 matrix of small icon tiles: row 1 = Pass N Play + Snakes & Ladders, row 2 = Vs Computer */}
-        <main className="relative z-20 grid grid-cols-2 gap-x-6 gap-y-4 w-[52%] max-w-[13rem]">
-          {/* PASS N PLAY */}
-          <button
-            type="button"
-            onClick={click(onStartPassNPlay)}
-            className="relative flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-2xl"
-            aria-label="Play Pass and Play"
-          >
-            <img
-              src={PASS_N_PLAY_IMAGE}
-              alt=""
-              draggable={false}
-              className="w-full aspect-square rounded-[22%] select-none golden-pulse-glow drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
-            />
-            <span className="text-[11px] leading-tight font-black tracking-wide text-[var(--text-light)] text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              PASS N PLAY
-            </span>
-          </button>
+          <div className="home-extras home-extras-left">
+            <ExtraButton image="/home_gift.webp" label="Daily Gift" onClick={click(() => showToast('Daily Gift is not ready yet'))} />
+          </div>
+          <div className="home-extras home-extras-right">
+            <ExtraButton image="/home_spin.webp" label="Spin" onClick={click(() => showToast('Spin is not ready yet'))} />
+            <ExtraButton image="/home_missions.webp" label="Missions" onClick={click(() => showToast('Missions are not ready yet'))} />
+          </div>
+        </section>
 
-          {/* SNAKES & LADDERS */}
-          <button
-            type="button"
+        {/* ============================ GAME MODES ============================ */}
+        <main className="home-modes">
+          <ModeButton
+            art={<img src="/home_online.webp" alt="" draggable={false} />}
+            label="Play Online"
+            tag="Soon"
+            onClick={click(() => showToast('Play Online is not ready yet'))}
+          />
+          <ModeButton art={<PeopleIcon />} label="Pass N Play" onClick={click(onStartPassNPlay)} />
+          <ModeButton
+            art={<img src="/home_snake.webp" alt="" draggable={false} />}
+            label="Snakes & Ladders"
             onClick={click(onStartSnakesLadders)}
-            className="relative flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-2xl"
-            aria-label="Play Snakes and Ladders"
-          >
-            <img
-              src={SNAKES_LADDERS_IMAGE}
-              alt=""
-              draggable={false}
-              className="w-full aspect-square rounded-[22%] select-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
-            />
-            <span className="text-[11px] leading-tight font-black tracking-wide text-[var(--text-light)] text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              SNAKES &amp; LADDERS
-            </span>
-          </button>
-
-          {/* VS COMPUTER: same size, centred under the two tiles above */}
-          <button
-            type="button"
+          />
+          <ModeButton
+            art={<img src="/home_robot.webp" alt="" draggable={false} />}
+            label="Vs Computer"
             onClick={click(onStartVsComputer)}
-            className="relative col-span-2 justify-self-center w-[calc(50%-0.75rem)] flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-2xl"
-            aria-label="Play against the computer"
-          >
-            <img
-              src={VS_COMPUTER_IMAGE}
-              alt=""
-              draggable={false}
-              className="w-full aspect-square rounded-[22%] select-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
-            />
-            <span className="text-[11px] leading-tight font-black tracking-wide text-[var(--text-light)] text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              VS COMPUTER
-            </span>
-          </button>
+          />
         </main>
       </div>
 
       {/* ============================ DOCK ============================ */}
-      <div className="relative z-20 px-3 pt-2" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
-        <nav
-          className="flex items-stretch gap-1 h-[60px] p-1 rounded-[22px] border border-white/20 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.3)]"
-          style={{ backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05))' }}
-          aria-label="Main navigation"
-        >
-          <DockItem icon={<HomeIcon className="w-8 h-8" />} label="Home" active />
-          <DockItem
-            icon={<TrophyIcon className="w-8 h-8" />}
-            label="Leaderboard"
-            onClick={click(() => setLeaderboardOpen(true))}
-          />
-          <DockItem
-            icon={<GearIcon className="w-8 h-8" />}
-            label="Settings"
-            ariaLabel="Settings and Custom Game Rules"
-            onClick={click(onOpenSettings)}
-          />
-        </nav>
-      </div>
+      <nav className="home-dock relative z-20" aria-label="Main navigation">
+        <DockItem icon={<HomeIcon className="w-7 h-7" />} label="Home" active />
+        <DockItem
+          icon={<TrophyIcon className="w-7 h-7" />}
+          label="Leaderboard"
+          onClick={click(() => setLeaderboardOpen(true))}
+        />
+        <DockItem
+          icon={<GearIcon className="w-7 h-7" />}
+          label="Settings"
+          ariaLabel="Settings and Custom Game Rules"
+          onClick={click(onOpenSettings)}
+        />
+      </nav>
 
       <LeaderboardModal open={leaderboardOpen} ownerName={profile.name} onClose={() => setLeaderboardOpen(false)} />
 
       {/* Toast */}
       {toastMessage && (
         <div
-          className="absolute bottom-28 inset-x-3 z-50 flex items-center justify-center animate-in fade-in slide-in-from-bottom-3 duration-200"
+          className="absolute bottom-24 inset-x-3 z-50 flex items-center justify-center animate-in fade-in slide-in-from-bottom-3 duration-200"
           onMouseEnter={clearToastTimer}
           onMouseLeave={() => {
             clearToastTimer();

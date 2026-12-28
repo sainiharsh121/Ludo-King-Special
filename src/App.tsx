@@ -1526,7 +1526,6 @@ export const App: React.FC = () => {
           coins={coins}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
-          onShowSplash={() => setCurrentScreen('SPLASH')}
         />
       ) : currentScreen === 'SNAKE_PAGE_1' ? (
         /* ==================== SNAKES & LADDERS: PAGE 1 (theme, token, players, colours) ==================== */
