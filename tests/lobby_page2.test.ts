@@ -41,7 +41,7 @@ check('Play Online is shown as not ready yet', /label="Play Online"\s+tag="Soon"
 check('the ring shows the three board powers', /'Red Jump'/.test(home) && /'Freeze'/.test(home) && /'Yellow Jump'/.test(home));
 check('every picture used by the lobby exists in public/', [...home.matchAll(/"\/([\w.]+\.(?:webp|jpg|png))"/g)].every(m => fs.existsSync(path.resolve(process.cwd(), 'public', m[1]))));
 check('Vs Computer is playable (no locked toast)', /onStartVsComputer/.test(home) && !/showLockedToast/.test(home));
-check('lobby shows the coin balance and a dock with Home, Leaderboard and Settings', /formatCoins\(coins\)/.test(home) && /label="Home"/.test(home) && /label="Leaderboard"/.test(home) && /label="Settings"/.test(home) && /onClick=\{click\(onOpenSettings\)\}/.test(home));
+check('lobby shows the coin balance and a dock with Home, Leaderboard and Settings', /shownCoins = heldCoins \?\? coins/.test(home) && /formatCoins\(shownCoins\)/.test(home) && /label="Home"/.test(home) && /label="Leaderboard"/.test(home) && /label="Settings"/.test(home) && /onClick=\{click\(onOpenSettings\)\}/.test(home));
 check('lobby profile comes from the saved profile (photo or emoji avatar)', /loadAdminProfile/.test(home) && /profile\.photo/.test(home));
 check('lobby shows the owner level from saved stats', /getOwnerLevel/.test(home));
 check('Leaderboard opens the leaderboard (no placeholder toast)', /LeaderboardModal/.test(home) && !/jald hi milega/.test(home));

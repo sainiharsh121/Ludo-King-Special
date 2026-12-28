@@ -1083,7 +1083,19 @@
 }
 .home-extras-left { left: 14px; }
 .home-extras-right { right: 14px; }
+.home-extra-dot {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--text-light);
+  background: var(--ui-home-red-2);
+}
 .home-extra {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

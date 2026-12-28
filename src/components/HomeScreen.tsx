@@ -3,6 +3,8 @@ import { soundEngine } from '../utils/soundEngine';
 import { formatCoins } from '../utils/coins';
 import { CoinIcon } from './CoinIcon';
 import { LeaderboardModal } from './LeaderboardModal';
+import { SpinWheelModal } from './SpinWheelModal';
+import { isSpinReady, SpinPrize } from '../utils/dailySpin';
 import { getOwnerLevel } from '../utils/playerStats';
 import { AdminProfile, loadAdminProfile } from '../utils/customSettings';
 import { Snowflake, Volume2, VolumeX, X, Zap } from 'lucide-react';
@@ -14,6 +16,10 @@ interface HomeScreenProps {
   onOpenSettings: () => void;
   /** true while the Settings window is open; the profile is re-read when it closes */
   settingsOpen: boolean;
+  /** Saves the daily-spin prize (called when the wheel starts). */
+  onSpinStart: (prize: SpinPrize) => void;
+  /** The wheel has stopped: show what the prize changed. */
+  onSpinEnd: () => void;
   coins: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -35,9 +41,10 @@ const ModeButton: React.FC<{ art: React.ReactNode; label: string; tag?: string; 
   </button>
 );
 
-/** Round picture button with a name plate (Daily Gift, Spin, Missions). */
-const ExtraButton: React.FC<{ image: string; label: string; onClick: () => void }> = ({ image, label, onClick }) => (
-  <button type="button" onClick={onClick} className="home-press home-extra">
+/** Round picture button with a name plate (Daily Gift, Spin, Missions); `ready` adds a dot. */
+const ExtraButton: React.FC<{ image: string; label: string; ready?: boolean; onClick: () => void }> = ({ image, label, ready, onClick }) => (
+  <button type="button" onClick={onClick} className="home-press home-extra" aria-label={ready ? `${label}, ready` : label}>
+    {ready && <span className="home-extra-dot" aria-hidden="true" />}
     <span className="home-glass home-extra-disc"><img src={image} alt="" draggable={false} /></span>
     <span className="home-extra-label">{label}</span>
   </button>
@@ -172,6 +179,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStartVsComputer,
   onOpenSettings,
   settingsOpen,
+  onSpinStart,
+  onSpinEnd,
   coins,
   soundEnabled,
   onToggleSound,
@@ -186,6 +195,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setLevel(getOwnerLevel(p.name));
     }
   }, [settingsOpen]);
+
+  // Daily spin. `now` moves on every 20 s and when the app comes back, so the dot returns after midnight.
+  const [spinOpen, setSpinOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  /** Balance shown while the wheel turns, so the header does not give the prize away. */
+  const [heldCoins, setHeldCoins] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const timer = setInterval(tick, 20_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+  const startSpin = (prize: SpinPrize) => {
+    setHeldCoins(coins);
+    onSpinStart(prize);
+    setNow(new Date());
+  };
+  const endSpin = () => {
+    setHeldCoins(null);
+    setLevel(getOwnerLevel(profile.name));
+    onSpinEnd();
+  };
+  const shownCoins = heldCoins ?? coins;
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -260,10 +295,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div
           className="home-glass flex items-center gap-1.5 h-11 pl-1.5 pr-3.5 rounded-full shrink-0"
           role="status"
-          aria-label={`Coins: ${formatCoins(coins)}`}
+          aria-label={`Coins: ${formatCoins(shownCoins)}`}
         >
           <CoinIcon className="w-8 h-8" />
-          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums text-ink">{formatCoins(coins)}</span>
+          <span className="min-w-[2ch] text-right text-sm font-black tabular-nums text-ink">{formatCoins(shownCoins)}</span>
         </div>
 
         <button
@@ -303,7 +338,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <ExtraButton image="/home_gift.webp" label="Daily Gift" onClick={click(() => showToast('Daily Gift is not ready yet'))} />
           </div>
           <div className="home-extras home-extras-right">
-            <ExtraButton image="/home_spin.webp" label="Spin" onClick={click(() => showToast('Spin is not ready yet'))} />
+            <ExtraButton image="/home_spin.webp" label="Spin" ready={isSpinReady(now)} onClick={click(() => { setNow(new Date()); setSpinOpen(true); })} />
             <ExtraButton image="/home_missions.webp" label="Missions" onClick={click(() => showToast('Missions are not ready yet'))} />
           </div>
         </section>
@@ -347,6 +382,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </nav>
 
       <LeaderboardModal open={leaderboardOpen} ownerName={profile.name} onClose={() => setLeaderboardOpen(false)} />
+
+      <SpinWheelModal open={spinOpen} onClose={() => setSpinOpen(false)} onSpinStart={startSpin} onSpinEnd={endSpin} />
 
       {/* Toast */}
       {toastMessage && (

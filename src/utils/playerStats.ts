@@ -80,6 +80,18 @@ export function recordMatch(
   };
 }
 
+/** XP won outside a match (daily spin): no game or win is counted. */
+export function addOwnerXp(amount: number, ownerName: string): { ownerLevelBefore: number; ownerLevelAfter: number; coinsEarned: number } {
+  const stats = loadStats();
+  const rec = stats[OWNER_KEY] ?? { name: ownerName.trim(), xp: 0, games: 0, wins: 0 };
+  const ownerLevelBefore = levelInfo(rec.xp).level;
+  rec.xp += num(amount);
+  stats[OWNER_KEY] = rec;
+  saveStats(stats);
+  const ownerLevelAfter = levelInfo(rec.xp).level;
+  return { ownerLevelBefore, ownerLevelAfter, coinsEarned: levelRewardCoins(ownerLevelBefore, ownerLevelAfter) };
+}
+
 export function getOwnerLevel(_ownerName: string): ReturnType<typeof levelInfo> {
   return levelInfo(loadStats()[OWNER_KEY]?.xp ?? 0);
 }

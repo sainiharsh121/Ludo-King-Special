@@ -4,6 +4,7 @@ import {
   Camera,
   Dices,
   Gauge,
+  Lock,
   Minus,
   Moon,
   Plus,
@@ -34,6 +35,7 @@ import {
   saveCustomRules,
 } from '../utils/customSettings';
 import { MAX_HAZARD_COUNT } from '../utils/boardCoordinates';
+import { lockedAvatars } from '../utils/avatarShop';
 import { loadUiMode, saveUiMode, UiMode } from '../utils/uiMode';
 import { SnakeRulesPanel } from './SnakeRulesPanel';
 import { BottomSheet } from './BottomSheet';
@@ -247,7 +249,13 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
   }));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const close = () => onClose?.();
+  const [avatarHint, setAvatarHint] = useState(false);
+  const locked = lockedAvatars();
+
+  const close = () => {
+    setAvatarHint(false);
+    onClose?.();
+  };
 
   const updateProfile = (patch: Partial<AdminProfile>) => {
     setProfile(prev => {
@@ -403,24 +411,28 @@ export const SetupModal: React.FC<SetupModalProps> = ({ isOpen, onClose, soundEn
                   </div>
                 </div>
                 {photoError && <p className="text-[11px] font-bold text-[var(--seat-red)]">{photoError}</p>}
+                {avatarHint && <p className="text-[11px] font-bold text-[var(--set-muted)]" role="status">Win this avatar on the Daily Spin.</p>}
                 <div className="grid grid-cols-5 gap-1.5">
                   {PROFILE_AVATARS.map(emoji => {
                     const selected = !profile.photo && profile.avatar === emoji;
+                    const isLocked = locked.includes(emoji);
                     return (
                       <button
                         key={emoji}
                         type="button"
                         onClick={() => {
                           soundEngine.playButtonClick();
-                          updateProfile({ avatar: emoji, photo: null });
+                          setAvatarHint(isLocked);
+                          if (!isLocked) updateProfile({ avatar: emoji, photo: null });
                         }}
-                        aria-label={`Use ${emoji} avatar`}
+                        aria-label={isLocked ? `${emoji} avatar, locked` : `Use ${emoji} avatar`}
                         aria-pressed={selected}
-                        className={`h-10 rounded-lg text-xl flex items-center justify-center border transition cursor-pointer active:scale-95 ${FOCUS} ${
+                        className={`relative h-10 rounded-lg text-xl flex items-center justify-center border transition cursor-pointer active:scale-95 ${FOCUS} ${
                           selected ? 'border-[var(--set-accent)] bg-[var(--set-accent-soft)]' : 'border-transparent bg-[var(--set-field)]'
                         }`}
                       >
-                        {emoji}
+                        <span className={isLocked ? 'opacity-40' : ''}>{emoji}</span>
+                        {isLocked && <Lock className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5" aria-hidden="true" />}
                       </button>
                     );
                   })}

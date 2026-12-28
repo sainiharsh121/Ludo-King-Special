@@ -80,11 +80,17 @@ const backHandlers: CleanupFn[] = [];
  * If the pop-up is open, the back button will close it instead of normal navigation.
  */
 export function useBackHandler(isOpen: boolean, onClose: () => void) {
+  // Kept in a ref so a re-render never moves this pop-up above one that opened later.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!isOpen) return;
 
     const handler = () => {
-      onClose();
+      onCloseRef.current();
     };
 
     backHandlers.push(handler);
@@ -95,7 +101,7 @@ export function useBackHandler(isOpen: boolean, onClose: () => void) {
         backHandlers.splice(index, 1);
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 }
 
 /**

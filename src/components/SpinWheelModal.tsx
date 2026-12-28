@@ -1,170 +1,219 @@
-import React, { useState, useRef } from 'react';
-import { soundEngine } from '../utils/soundEngine';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { X, Sparkles, Trophy } from 'lucide-react';
-import { useBackHandler } from '../utils/nativeNavigation';
+import { UserRound } from 'lucide-react';
+import { soundEngine } from '../utils/soundEngine';
+import { lockedAvatars } from '../utils/avatarShop';
+import {
+  isSpinReady,
+  landingRotation,
+  nextSpinAt,
+  NO_AVATAR_XP,
+  prizeLabel,
+  SLICE_DEG,
+  SPIN_SEGMENTS,
+  SpinPrize,
+  spinOnce,
+  timeUntil,
+  todaysPrizeLabel,
+} from '../utils/dailySpin';
+import { BottomSheet } from './BottomSheet';
+import { CoinIcon } from './CoinIcon';
+import { FOCUS_RING, PrimaryButton } from './SetupUI';
 
 interface SpinWheelModalProps {
-  isOpen: boolean;
+  open: boolean;
   onClose: () => void;
-  onAwardCoins: (amount: number) => void;
+  /** Called the moment the spin starts: the prize must be saved here, before the wheel turns. */
+  onSpinStart: (prize: SpinPrize) => void;
+  /** Called when the wheel stops, or when the sheet closes while it still turns. */
+  onSpinEnd: () => void;
 }
 
-const SEGMENTS = [
-  { label: '500 Coins', value: 500, color: '#f59e0b' },
-  { label: '1,000 Coins', value: 1000, color: '#3b82f6' },
-  { label: '2,500 Coins', value: 2500, color: '#10b981' },
-  { label: 'Jackpot 25K!', value: 25000, color: '#ef4444' },
-  { label: '750 Coins', value: 750, color: '#8b5cf6' },
-  { label: '5,000 Coins', value: 5000, color: '#ec4899' },
-  { label: '1,500 Coins', value: 1500, color: '#06b6d4' },
-  { label: '10,000 Coins', value: 10000, color: '#eab308' },
+const SPIN_MS = 4200;
+const TICKS = 24;
+
+const SLICE_FILL = [
+  'var(--ui-arcade-g4)',
+  'var(--ui-arcade-stage-1)',
+  'var(--ui-arcade-shadow)',
+  'var(--seat-purple)',
+  'var(--ui-arcade-g4)',
+  'var(--ui-arcade-stage-2)',
+  'var(--ui-home-red-2)',
+  'var(--ui-arcade-stage-3)',
 ];
 
-export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
-  isOpen,
-  onClose,
-  onAwardCoins,
-}) => {
-  useBackHandler(isOpen, onClose);
-  const [isSpinning, setIsSpinning] = useState<boolean>(false);
-  const [rotation, setRotation] = useState<number>(0);
-  const [wonPrize, setWonPrize] = useState<string | null>(null);
+const point = (deg: number, r: number) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return `${(150 + r * Math.cos(a)).toFixed(2)} ${(150 + r * Math.sin(a)).toFixed(2)}`;
+};
+const SLICE_PATH = `M150 150 L${point(-SLICE_DEG / 2, 138)} A138 138 0 0 1 ${point(SLICE_DEG / 2, 138)} Z`;
 
-  if (!isOpen) return null;
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-  const handleSpin = () => {
-    if (isSpinning) return;
-    setIsSpinning(true);
-    setWonPrize(null);
+/** The wheel itself; slice 0 is at the top when rotation is 0. */
+const Wheel: React.FC<{ rotation: number; ms: number; avatarOpen: boolean }> = ({ rotation, ms, avatarOpen }) => (
+  <div className="relative w-[min(17.5rem,38vh)] min-w-44 aspect-square" aria-hidden="true">
+    <svg
+      viewBox="0 0 300 300"
+      className="w-full h-full"
+      style={{ transform: `rotate(${rotation}deg)`, transition: `transform ${ms}ms cubic-bezier(0.12, 0.8, 0.2, 1)` }}
+    >
+      <circle cx="150" cy="150" r="149" fill="var(--ui-arcade-g3)" />
+      <circle cx="150" cy="150" r="143" fill="var(--ui-arcade-g1)" />
+      {SPIN_SEGMENTS.map((s, i) => {
+        const isAvatar = s.kind === 'avatar' && avatarOpen;
+        return (
+          <g key={i} transform={`rotate(${i * SLICE_DEG} 150 150)`}>
+            <path d={SLICE_PATH} fill={SLICE_FILL[i]} stroke="var(--ui-arcade-g1)" strokeWidth="2" />
+            {s.kind === 'coins' ? (
+              <svg x="134" y="22" width="32" height="32" viewBox="0 0 32 32"><CoinIcon /></svg>
+            ) : isAvatar ? (
+              <UserRound x={136} y={24} width={28} height={28} color="var(--text-light)" strokeWidth={2.6} />
+            ) : (
+              <text x="150" y="46" textAnchor="middle" fontSize="19" fontWeight="900" fill="var(--ui-arcade-g1)">XP</text>
+            )}
+            <text x="150" y="79" textAnchor="middle" fontSize={isAvatar ? 14 : 23} fontWeight="900" fill="var(--text-light)">
+              {isAvatar ? 'Avatar' : s.kind === 'avatar' ? NO_AVATAR_XP : s.amount}
+            </text>
+          </g>
+        );
+      })}
+      <circle cx="150" cy="150" r="24" fill="var(--ui-arcade-g2)" stroke="var(--ui-arcade-g1)" strokeWidth="4" />
+      <circle cx="150" cy="150" r="9" fill="var(--ui-arcade-shadow)" />
+    </svg>
+    {/* fixed pointer at the top */}
+    <svg viewBox="0 0 30 34" className="absolute left-1/2 -top-2.5 w-7 -translate-x-1/2 drop-shadow-[0_2px_3px_rgba(0,0,0,0.5)]">
+      <path d="M3 3h24L15 31z" fill="var(--text-light)" stroke="var(--ui-arcade-shadow)" strokeWidth="3" strokeLinejoin="round" />
+    </svg>
+  </div>
+);
 
-    // Pick a random prize index
-    const prizeIdx = Math.floor(Math.random() * SEGMENTS.length);
-    const segmentAngle = 360 / SEGMENTS.length;
-    // Calculate rotation: 5 full turns (1800 deg) + prize angle offset
-    // Indicator is at top (270 deg or 0 deg), let's align
-    const targetAngle = 1800 + (SEGMENTS.length - prizeIdx) * segmentAngle - segmentAngle / 2;
-    const finalRotation = rotation + targetAngle;
-    
-    setRotation(finalRotation);
+/** Daily spin sheet: one free spin a day for coins, XP or an avatar. */
+export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({ open, onClose, onSpinStart, onSpinEnd }) => {
+  const [now, setNow] = useState(() => new Date());
+  const [rotation, setRotation] = useState(0);
+  const [turnMs, setTurnMs] = useState(0);
+  const [spinning, setSpinning] = useState(false);
+  const [won, setWon] = useState<string | null>(null);
+  const [showChances, setShowChances] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-    // Ticking audio interval
-    let tickCount = 0;
-    const tickInterval = setInterval(() => {
-      soundEngine.playWheelTick();
-      tickCount++;
-      if (tickCount > 25) clearInterval(tickInterval);
-    }, 120);
+  const stopTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+  useEffect(() => stopTimers, []);
 
-    // After 4.2 seconds, land on the prize
-    setTimeout(() => {
-      clearInterval(tickInterval);
-      setIsSpinning(false);
-      const prize = SEGMENTS[prizeIdx];
-      setWonPrize(prize.label);
-      onAwardCoins(prize.value);
-      soundEngine.playWheelWin();
+  // The countdown moves every second while the sheet is open; at midnight the spin becomes ready by itself.
+  useEffect(() => {
+    if (!open) return;
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [open]);
 
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
-    }, 4200);
+  const close = () => {
+    if (spinning) {
+      // The prize is already saved; just skip the rest of the turn.
+      stopTimers();
+      setSpinning(false);
+      onSpinEnd();
+    }
+    setTurnMs(0);
+    setWon(null);
+    setSaveFailed(false);
+    setShowChances(false);
+    onClose();
   };
 
+  if (!open) return null;
+
+  const ready = isSpinReady(now);
+  const next = nextSpinAt(now);
+  const today = todaysPrizeLabel(now);
+  // While turning, keep the slice as it was: the last locked avatar may have just been won.
+  const avatarOpen = lockedAvatars().length > 0 || !!won?.startsWith('avatar') || !!today?.startsWith('avatar');
+
+  const spin = () => {
+    if (spinning) return;
+    const result = spinOnce(new Date(), lockedAvatars());
+    if (!result) {
+      setSaveFailed(isSpinReady(new Date()));
+      return;
+    }
+    const ms = reducedMotion() ? 300 : SPIN_MS;
+    setSpinning(true);
+    setTurnMs(ms);
+    setRotation(r => landingRotation(r, result.index));
+    onSpinStart(result.prize);
+    setNow(new Date());
+    if (ms === SPIN_MS) {
+      // Ticks start fast and slow down with the wheel
+      for (let i = 1; i <= TICKS; i++) {
+        timers.current.push(setTimeout(() => soundEngine.playWheelTick(), ms * 0.92 * (i / TICKS) ** 2));
+      }
+    }
+    timers.current.push(
+      setTimeout(() => {
+        setSpinning(false);
+        setWon(prizeLabel(result.prize));
+        soundEngine.playWheelWin();
+        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
+        onSpinEnd();
+      }, ms),
+    );
+  };
+
+  const status = spinning
+    ? 'Good luck!'
+    : saveFailed
+      ? 'Could not save on this phone. Free some space and try again.'
+      : won
+        ? `You won ${won}!`
+        : ready
+          ? 'Your free spin is ready'
+          : today
+            ? `Today you won ${today}`
+            : 'You have used your spin';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-sm bg-slate-900 border-2 border-amber-400/70 rounded-3xl p-5 shadow-2xl flex flex-col items-center overflow-hidden">
-        
-        {/* Close Button */}
+    <BottomSheet open={open} onClose={close} title="Daily Spin" subtitle="One free spin every day" className="text-ink">
+      <div className="flex flex-col items-center gap-3 pt-2">
+        <Wheel rotation={rotation} ms={turnMs} avatarOpen={avatarOpen} />
+
+        <p className={`min-h-6 text-center font-black ${won ? 'text-lg text-gold' : 'text-sm text-ink'}`} role="status" aria-live="polite">
+          {status}
+        </p>
+
+        <PrimaryButton onClick={spin} disabled={!ready || spinning} className={`w-full max-w-72 tabular-nums ${ready || spinning ? '' : '!text-ink/80'}`}>
+          {spinning ? 'Spinning' : ready ? 'Spin' : `Next spin in ${next ? timeUntil(next, now) : ''}`}
+        </PrimaryButton>
+
         <button
-          onClick={onClose}
-          disabled={isSpinning}
-          className="absolute top-3 right-3 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white transition disabled:opacity-40"
+          type="button"
+          onClick={() => {
+            soundEngine.playButtonClick();
+            setShowChances(v => !v);
+          }}
+          aria-expanded={showChances}
+          className={`px-3 h-9 rounded-full text-xs font-bold text-ink/75 hover:text-ink cursor-pointer ${FOCUS_RING}`}
         >
-          <X className="w-5 h-5" />
+          {showChances ? 'Hide chances' : 'Chances'}
         </button>
 
-        {/* Header */}
-        <div className="text-center mb-3">
-          <h3 className="text-xl font-black text-amber-300 flex items-center justify-center gap-1.5">
-            <Sparkles className="w-5 h-5 text-amber-400" />
-            LUCKY SPIN & WIN
-          </h3>
-          <p className="text-xs text-slate-400 font-bold">
-            Spin daily for free bonus coins!
-          </p>
-        </div>
-
-        {/* Wheel Container */}
-        <div className="relative w-64 h-64 sm:w-72 sm:h-72 my-2 flex items-center justify-center">
-          
-          {/* Top Indicator Arrow */}
-          <div className="absolute -top-3 z-30 filter drop-shadow-lg">
-            <div className="w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-amber-400" />
-          </div>
-
-          {/* Outer Wheel Rim */}
-          <div className="absolute inset-0 rounded-full border-4 border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.5)] pointer-events-none" />
-
-          {/* Spinning Wheel */}
-          <div
-            className="w-full h-full rounded-full overflow-hidden shadow-2xl relative transition-transform"
-            style={{
-              transform: `rotate(${rotation}deg)`,
-              transitionDuration: isSpinning ? '4.2s' : '0s',
-              transitionTimingFunction: 'cubic-bezier(0.15, 0.9, 0.25, 1)',
-            }}
-          >
-            {SEGMENTS.map((seg, idx) => {
-              const rotate = idx * (360 / SEGMENTS.length);
-              return (
-                <div
-                  key={idx}
-                  className="absolute top-0 left-1/2 w-1/2 h-full origin-left flex items-center justify-end pr-3"
-                  style={{
-                    backgroundColor: seg.color,
-                    transform: `rotate(${rotate}deg) skewY(-45deg)`,
-                  }}
-                >
-                  <span
-                    className="text-[11px] font-black text-white drop-shadow transform rotate-45 origin-center"
-                    style={{ writingMode: 'vertical-rl' }}
-                  >
-                    {seg.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Center Hub / Spin Button */}
-          <div className="absolute z-20 w-16 h-16 rounded-full bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 border-4 border-white shadow-xl flex items-center justify-center">
-            <span className="text-xl">👑</span>
-          </div>
-        </div>
-
-        {/* Win Notification */}
-        {wonPrize && (
-          <div className="my-2 text-center animate-in zoom-in-95 duration-200">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg">
-              <Trophy className="w-4 h-4 fill-amber-950" />
-              You won {wonPrize}!
-            </span>
-          </div>
+        {showChances && (
+          <ul className="w-full max-w-72 grid grid-cols-2 gap-1.5" aria-label="Chance of each prize">
+            {SPIN_SEGMENTS.map((s, i) => (
+              <li key={i} className="flex justify-between px-3 py-1.5 rounded-lg bg-ink/5 text-xs font-bold">
+                <span>{s.kind !== 'avatar' ? prizeLabel({ kind: s.kind, amount: s.amount }) : avatarOpen ? 'Avatar' : `${NO_AVATAR_XP} XP`}</span>
+                <span className="tabular-nums text-gold">{s.chance}%</span>
+              </li>
+            ))}
+          </ul>
         )}
-
-        {/* Spin CTA Button */}
-        <button
-          onClick={handleSpin}
-          disabled={isSpinning}
-          className="w-full mt-3 py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 font-black text-sm uppercase tracking-wider shadow-[0_6px_0_#b45309] hover:brightness-110 active:translate-y-1 active:shadow-[0_2px_0_#b45309] transition cursor-pointer disabled:opacity-50"
-        >
-          {isSpinning ? 'SPINNING...' : 'SPIN FOR FREE'}
-        </button>
-
       </div>
-    </div>
+    </BottomSheet>
   );
 };
