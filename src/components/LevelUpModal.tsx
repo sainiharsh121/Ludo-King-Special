@@ -17,29 +17,29 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({ open, level, coins, 
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-6 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-6 bg-scrim/60 backdrop-blur-sm animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="level-up-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[18rem] flex flex-col items-center gap-3 px-5 pt-5 pb-4 rounded-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.45)] text-center animate-in zoom-in-95 duration-200"
-        style={{ backgroundImage: 'linear-gradient(180deg, var(--ui-arcade-stage-2), var(--ui-arcade-stage-3))' }}
+        className="w-full max-w-[18rem] flex flex-col items-center gap-3 px-5 pt-5 pb-4 rounded-3xl border border-ink/20 shadow-[0_12px_40px_rgba(0,0,0,0.45)] text-center animate-in zoom-in-95 duration-200"
+        style={{ backgroundImage: 'linear-gradient(180deg, var(--ui-sheet-1), var(--ui-sheet-2))' }}
         onClick={e => e.stopPropagation()}
       >
-        <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/60">Level up</span>
+        <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-ink/60">Level up</span>
         <span
           className="flex items-center justify-center w-20 h-20 rounded-full p-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
           style={{ backgroundImage: 'linear-gradient(145deg, var(--ui-arcade-g1), var(--ui-arcade-g2) 55%, var(--ui-arcade-g4))' }}
         >
-          <span className="flex items-center justify-center w-full h-full rounded-full bg-[var(--ui-arcade-stage-3)] text-3xl font-black text-[var(--ui-arcade-g1)]">
+          <span className="flex items-center justify-center w-full h-full rounded-full bg-[var(--ui-tile-3)] text-3xl font-black" style={{ color: 'var(--ui-arcade-g1)' }}>
             {level}
           </span>
         </span>
-        <h2 id="level-up-title" className="text-lg font-black text-white">You reached level {level}</h2>
+        <h2 id="level-up-title" className="text-lg font-black text-ink">You reached level {level}</h2>
         {coins > 0 && (
-          <p className="flex items-center gap-1.5 px-3 h-9 rounded-full border border-amber-300/60 bg-white/10 text-sm font-black text-[var(--ui-arcade-g1)]">
+          <p className="flex items-center gap-1.5 px-3 h-9 rounded-full border border-amber-300/60 bg-ink/10 text-sm font-black text-gold">
             <CoinIcon className="w-6 h-6" />+{formatCoins(coins)} coins
           </p>
         )}

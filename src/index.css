@@ -116,6 +116,192 @@
   --ice-light:          #e8f8ff;
   --ice-mid:            #9fdcff;
   --ice-deep:           #4fb3ec;
+
+  /* Dark look: neutral greys (no blue tint) */
+  --ui-dark-page:   #121212;
+  --ui-dark-950:    #0c0c0c;
+  --ui-dark-900:    #1c1c1c;
+  --ui-dark-800:    #2a2a2a;
+  --ui-dark-700:    #3a3a3a;
+  --ui-dark-600:    #4d4d4d;
+  --ui-dark-500:    #737373;
+  --ui-dark-400:    #a6a6a6;
+  --ui-dark-300:    #d0d0d0;
+  --ui-dark-200:    #e5e5e5;
+  --ui-dark-100:    #f5f5f5;
+
+  /* Light look: white glass on a pale page, dark text */
+  --ui-light-page:  #e4ebf6;
+  --ui-light-950:   #ffffff;
+  --ui-light-900:   #ffffff;
+  --ui-light-800:   #eef2f8;
+  --ui-light-700:   #d5deeb;
+  --ui-light-600:   #bccadd;
+  --ui-light-500:   #8494ab;
+  --ui-light-400:   #526079;
+  --ui-light-300:   #334155;
+  --ui-light-200:   #1e293b;
+  --ui-light-100:   #172033;
+  --ui-light-ink:   #0b1324;
+  --ui-light-gold:  #8a4b08;
+  --ui-light-lose:  #b91c1c;
+
+  /* ---- Shared page colours. These are the Blue look; Dark and Light change them below. ---- */
+  --ui-page: var(--ui-lobby-bg);
+  --ui-photo-filter: none;
+  --ui-photo-opacity: 1;
+  --ui-shade: var(--color-slate-950);
+  --ui-scrim: var(--color-slate-950);
+  --ui-ink: var(--text-light);
+  --ui-gold: var(--ui-arcade-g1);
+  --ui-text-shade: rgba(0, 0, 0, 0.8);
+  --ui-label-shade: rgba(10, 6, 20, 0.7);
+  --ui-glass: rgba(7, 18, 45, 0.62);
+  --ui-glass-strong: rgba(7, 18, 45, 0.7);
+  --ui-plate: rgba(7, 18, 45, 0.92);
+  --ui-dock: rgba(7, 18, 45, 0.8);
+  --ui-panel-solid: rgba(12, 30, 70, 0.92);
+  --ui-sheet-1: var(--ui-arcade-stage-2);
+  --ui-sheet-2: var(--ui-arcade-stage-3);
+  --ui-tile-1: var(--ui-arcade-stage-1);
+  --ui-tile-2: var(--ui-arcade-stage-2);
+  --ui-tile-3: var(--ui-arcade-stage-3);
+  --ui-hud-1: var(--ui-match-bg-2);
+  --ui-hud-2: var(--ui-match-bg-3);
+  --ui-hud-3: var(--ui-match-bg-1);
+  --ui-hud-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.25), inset 0 -2px 4px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.6);
+  --ui-modal-gold: var(--accent-gold);
+  --ui-modal-loser-text: var(--ui-modal-loser);
+  --ui-100: var(--color-slate-100);
+  --ui-200: var(--color-slate-200);
+  --ui-300: var(--color-slate-300);
+  --ui-400: var(--color-slate-400);
+  --ui-500: var(--color-slate-500);
+  --ui-600: var(--color-slate-600);
+  --ui-700: var(--color-slate-700);
+  --ui-800: var(--color-slate-800);
+  --ui-900: var(--color-slate-900);
+  --ui-950: var(--color-slate-950);
+}
+
+/* ==========================================================================
+   LOOK OF THE WHOLE GAME (Settings > Appearance). data-ui-mode sits on <html>.
+   Blue is the default in :root. The board, tokens, dice, gold buttons and team
+   colours are the same in every look. The splash screen does not use these.
+   ========================================================================== */
+:root[data-ui-mode='dark'] {
+  color-scheme: dark;
+  --ui-page: var(--ui-dark-page);
+  --ui-photo-filter: grayscale(1) brightness(0.55);
+  --ui-shade: var(--ui-dark-950);
+  --ui-scrim: var(--ui-dark-950);
+  --ui-glass: rgba(30, 30, 30, 0.74);
+  --ui-glass-strong: rgba(34, 34, 34, 0.82);
+  --ui-plate: rgba(28, 28, 28, 0.94);
+  --ui-dock: rgba(20, 20, 20, 0.86);
+  --ui-panel-solid: rgba(30, 30, 30, 0.96);
+  --ui-sheet-1: var(--ui-dark-800);
+  --ui-sheet-2: var(--ui-dark-900);
+  --ui-tile-1: var(--ui-dark-600);
+  --ui-tile-2: var(--ui-dark-700);
+  --ui-tile-3: var(--ui-dark-900);
+  --ui-match-bg-1: var(--ui-dark-900);
+  --ui-match-bg-2: var(--ui-dark-800);
+  --ui-match-bg-3: var(--ui-dark-900);
+  --ui-match-bg-4: var(--ui-dark-950);
+  --ui-hud-1: var(--ui-dark-700);
+  --ui-hud-2: var(--ui-dark-800);
+  --ui-hud-3: var(--ui-dark-900);
+  --ui-modal-card-bg-1: var(--ui-dark-900);
+  --ui-modal-card-bg-2: var(--ui-dark-800);
+  --ui-modal-card-bg-3: var(--ui-dark-950);
+  --ui-modal-row-bg: rgba(255, 255, 255, 0.06);
+  --ui-modal-row-border: var(--ui-dark-600);
+  --ui-banner-blue-1: var(--ui-dark-600);
+  --ui-banner-blue-2: var(--ui-dark-900);
+  --ui-100: var(--ui-dark-100);
+  --ui-200: var(--ui-dark-200);
+  --ui-300: var(--ui-dark-300);
+  --ui-400: var(--ui-dark-400);
+  --ui-500: var(--ui-dark-500);
+  --ui-600: var(--ui-dark-600);
+  --ui-700: var(--ui-dark-700);
+  --ui-800: var(--ui-dark-800);
+  --ui-900: var(--ui-dark-900);
+  --ui-950: var(--ui-dark-950);
+}
+
+:root[data-ui-mode='light'] {
+  color-scheme: light;
+  --ui-page: var(--ui-light-page);
+  --ui-photo-filter: grayscale(0.4);
+  --ui-photo-opacity: 0.12;
+  --ui-shade: var(--ui-light-page);
+  --ui-ink: var(--ui-light-ink);
+  --ui-gold: var(--ui-light-gold);
+  --ui-text-shade: transparent;
+  --ui-label-shade: transparent;
+  --ui-glass: rgba(255, 255, 255, 0.8);
+  --ui-glass-strong: rgba(255, 255, 255, 0.9);
+  --ui-plate: rgba(255, 255, 255, 0.96);
+  --ui-dock: rgba(255, 255, 255, 0.9);
+  --ui-panel-solid: rgba(255, 255, 255, 0.98);
+  --ui-sheet-1: var(--ui-light-900);
+  --ui-sheet-2: var(--ui-light-800);
+  --ui-match-bg-1: var(--ui-light-page);
+  --ui-match-bg-2: var(--ui-light-800);
+  --ui-match-bg-3: var(--ui-light-page);
+  --ui-match-bg-4: var(--ui-light-700);
+  --ui-hud-1: var(--ui-light-900);
+  --ui-hud-2: var(--ui-light-800);
+  --ui-hud-3: var(--ui-light-700);
+  --ui-hud-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.9), 0 3px 8px rgba(30, 50, 90, 0.25);
+  --ui-modal-card-bg-1: var(--ui-light-900);
+  --ui-modal-card-bg-2: var(--ui-light-900);
+  --ui-modal-card-bg-3: var(--ui-light-800);
+  --ui-modal-row-bg: var(--ui-light-800);
+  --ui-modal-row-border: var(--ui-light-600);
+  --ui-modal-gold: var(--ui-light-gold);
+  --ui-modal-winner: var(--ui-light-gold);
+  --ui-modal-loser-text: var(--ui-light-lose);
+  --ui-100: var(--ui-light-100);
+  --ui-200: var(--ui-light-200);
+  --ui-300: var(--ui-light-300);
+  --ui-400: var(--ui-light-400);
+  --ui-500: var(--ui-light-500);
+  --ui-600: var(--ui-light-600);
+  --ui-700: var(--ui-light-700);
+  --ui-800: var(--ui-light-800);
+  --ui-900: var(--ui-light-900);
+  --ui-950: var(--ui-light-950);
+}
+
+/* Tailwind names for the shared colours: text-ink, bg-ink/5, text-gold, bg-ui-900 ... */
+@theme inline {
+  --color-ink: var(--ui-ink);
+  --color-gold: var(--ui-gold);
+  --color-shade: var(--ui-shade);
+  --color-scrim: var(--ui-scrim);
+  --color-ui-100: var(--ui-100);
+  --color-ui-200: var(--ui-200);
+  --color-ui-300: var(--ui-300);
+  --color-ui-400: var(--ui-400);
+  --color-ui-500: var(--ui-500);
+  --color-ui-600: var(--ui-600);
+  --color-ui-700: var(--ui-700);
+  --color-ui-800: var(--ui-800);
+  --color-ui-900: var(--ui-900);
+  --color-ui-950: var(--ui-950);
+}
+/* One-off colours that only work on a dark surface: text-rose-300 light:text-rose-700 */
+@custom-variant light (&:where([data-ui-mode='light'], [data-ui-mode='light'] *));
+
+@custom-variant dusk (&:where([data-ui-mode='dark'], [data-ui-mode='dark'] *));
+
+/* Background photo of the pages: as is on Blue, grey on Dark, a faint print on Light */
+.ui-photo {
+  filter: var(--ui-photo-filter);
+  opacity: var(--ui-photo-opacity);
 }
 
 /* Red Jump bob: fixed SVG units (not %), so the icon stays inside its square.
@@ -706,7 +892,21 @@
   .frozen-ice-shine { display: none; }
 }
 
-/* ---- Settings sheet colours (dark / light), used through var(--set-*) ---- */
+/* ---- Settings sheet colours (blue / dark / light), used through var(--set-*) ---- */
+.settings-blue {
+  --set-surface: linear-gradient(180deg, var(--ui-sheet-1), var(--ui-sheet-2));
+  --set-avatar-bg: var(--ui-arcade-stage-3);
+  --set-text: var(--text-light);
+  --set-muted: rgba(255, 255, 255, 0.72);
+  --set-card: rgba(255, 255, 255, 0.08);
+  --set-line: rgba(255, 255, 255, 0.10);
+  --set-field: rgba(255, 255, 255, 0.10);
+  --set-accent: var(--ui-arcade-g2);
+  --set-accent-text: var(--ui-arcade-g1);
+  --set-accent-soft: rgba(245, 158, 11, 0.16);
+  --set-on: var(--ui-settings-on);
+  color: var(--set-text);
+}
 .settings-dark {
   --set-surface: linear-gradient(180deg, var(--ui-settings-dark-bg-1), var(--ui-settings-dark-bg-2));
   --set-avatar-bg: var(--ui-settings-dark-avatar);
@@ -738,9 +938,7 @@
 
 /* ==================== HOME SCREEN ==================== */
 .home-screen {
-  /* same surface as GLASS_BG in SetupUI.tsx */
-  --glass-bg: rgba(7, 18, 45, 0.62);
-  background: var(--ui-lobby-bg);
+  background: var(--ui-page);
 }
 .home-pattern {
   position: absolute;
@@ -751,8 +949,8 @@
   pointer-events: none;
 }
 .home-glass {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 45%), var(--glass-bg);
+  border: 1px solid color-mix(in srgb, var(--ui-ink) 18%, transparent);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 45%), var(--ui-glass);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -766,7 +964,7 @@
   filter: brightness(1.15);
 }
 .home-screen button:focus-visible {
-  outline: 2px solid var(--ui-arcade-g1);
+  outline: 2px solid var(--ui-gold);
   outline-offset: 2px;
 }
 .home-body {
@@ -798,7 +996,7 @@
   width: calc(250 * var(--u));
   height: calc(250 * var(--u));
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  border: 2px solid color-mix(in srgb, var(--ui-ink) 50%, transparent);
   background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 70%);
   box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.07), 0 0 26px rgba(190, 215, 255, 0.2);
 }
@@ -863,6 +1061,11 @@
   color: var(--o1);
   text-shadow: 0 1px 3px rgba(10, 6, 20, 0.95), 0 0 6px rgba(10, 6, 20, 0.7);
 }
+/* The pale power names need dark letters on the light page */
+:root[data-ui-mode='light'] .home-power-label {
+  color: var(--ui-ink);
+  text-shadow: 0 0 4px var(--ui-light-900), 0 0 8px var(--ui-light-900);
+}
 @keyframes home-orb-glow {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 0.85; }
@@ -900,13 +1103,13 @@
   margin-top: -7px;
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(7, 18, 45, 0.92);
+  border: 1px solid color-mix(in srgb, var(--ui-ink) 20%, transparent);
+  background: var(--ui-plate);
   font-size: 11px;
   line-height: 1.1;
   font-weight: 800;
   white-space: nowrap;
-  color: var(--text-light);
+  color: var(--ui-ink);
 }
 
 .home-modes {
@@ -943,8 +1146,8 @@
   font-size: 15px;
   line-height: 1.15;
   font-weight: 900;
-  color: var(--text-light);
-  text-shadow: 0 1px 2px rgba(10, 6, 20, 0.7);
+  color: var(--ui-ink);
+  text-shadow: 0 1px 2px var(--ui-label-shade);
 }
 .home-tag {
   position: absolute;
@@ -961,8 +1164,8 @@
 
 .home-dock {
   display: flex;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 50%), rgba(7, 18, 45, 0.8);
+  border-top: 1px solid color-mix(in srgb, var(--ui-ink) 15%, transparent);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 50%), var(--ui-dock);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   padding-bottom: max(env(safe-area-inset-bottom), 10px);
@@ -978,12 +1181,12 @@
   font-size: 12px;
   line-height: 1;
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.82);
+  color: color-mix(in srgb, var(--ui-ink) 82%, transparent);
   cursor: pointer;
 }
 .home-dock-item.is-active {
-  color: var(--ui-arcade-g1);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02));
+  color: var(--ui-gold);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-ink) 13%, transparent), color-mix(in srgb, var(--ui-ink) 2%, transparent));
   box-shadow: inset 0 2px 0 var(--ui-arcade-g2);
 }
 

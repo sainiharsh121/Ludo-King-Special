@@ -269,7 +269,7 @@ console.log('✅ PASS: Token hopping speed (250ms) & smooth transition synchroni
 // =========================================================================
 // 1) Bottom footer has glassmorphic container with backdrop blur, border and shadow
 assert.ok(appTsx.includes('backdrop-blur-md'), 'App.tsx footer uses glassmorphism backdrop-blur-md');
-assert.ok(appTsx.includes('border-white/20'), 'App.tsx footer uses translucent border border-white/20');
+assert.ok(appTsx.includes('border-ink/20'), 'App.tsx footer uses translucent border border-ink/20 (white on Blue and Dark, dark on Light)');
 
 // 2) Mode names are rendered per mode in footer
 assert.ok(appTsx.includes("'Classic'"), "App.tsx renders 'Classic' for PASS_N_PLAY");

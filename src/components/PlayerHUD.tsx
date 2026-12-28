@@ -54,8 +54,8 @@ export const PlayerHUD: React.FC<PlayerHUDProps> = ({
             : 'border-slate-500/60 opacity-90 z-10'
         } ${isRight ? 'flex-row-reverse' : 'flex-row'}`}
         style={{
-          background: 'linear-gradient(180deg, var(--ui-match-bg-2) 0%, var(--ui-match-bg-3) 50%, var(--ui-match-bg-1) 100%)',
-          boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.25), inset 0 -2px 4px rgba(0,0,0,0.5), 0 4px 10px rgba(0,0,0,0.6)',
+          background: 'linear-gradient(180deg, var(--ui-hud-1) 0%, var(--ui-hud-2) 50%, var(--ui-hud-3) 100%)',
+          boxShadow: 'var(--ui-hud-shadow)',
         }}
       >
         {/* Team tag (2v2): sits on the card edge facing away from the board, clear of token and dice */}
@@ -74,7 +74,7 @@ export const PlayerHUD: React.FC<PlayerHUDProps> = ({
           <div
             className="w-8 h-11 sm:w-9 sm:h-12 rounded-xl flex items-center justify-center border border-sky-300/40 shadow-inner relative overflow-hidden px-0.5"
             style={{
-              background: 'radial-gradient(circle at 40% 35%, var(--ui-arcade-stage-1) 0%, var(--ui-arcade-stage-2) 70%, var(--ui-cosmic-bg-3) 100%)',
+              background: 'radial-gradient(circle at 40% 35%, var(--ui-tile-1) 0%, var(--ui-tile-2) 70%, var(--ui-cosmic-bg-3) 100%)',
             }}
           >
             <TokenPreviewSVG

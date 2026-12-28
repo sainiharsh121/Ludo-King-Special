@@ -154,7 +154,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-between pointer-events-none select-none overflow-hidden animate-in fade-in duration-300">
       {/* 1. Translucent backdrop allowing the board and rank badges to show clearly */}
-      <div className="absolute inset-0 bg-slate-950/40 pointer-events-auto transition-opacity" />
+      <div className="absolute inset-0 bg-scrim/40 pointer-events-auto transition-opacity" />
 
       {/* 2. Visual Firework Particle Rings Overlay (matching reference snap over the board) */}
       <div className="relative w-full flex-1 pointer-events-none overflow-hidden">
@@ -254,7 +254,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               style={{
                 backgroundColor: 'var(--ui-modal-row-bg)',
                 borderColor: 'var(--accent-gold)',
-                color: 'var(--accent-gold)',
+                color: 'var(--ui-modal-gold)',
               }}
             >
               <span>{winningTeam === 0 ? 'Team A Champions' : 'Team B Champions'}</span>
@@ -308,7 +308,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     ) : (
                       <span
                         className="text-lg sm:text-xl font-black drop-shadow select-none"
-                        style={{ color: 'var(--text-light)' }}
+                        style={{ color: 'var(--ui-ink)' }}
                       >
                         {rankVal}
                       </span>
@@ -338,15 +338,15 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
                     <div className="flex flex-col min-w-0">
                       <span
-                        className="font-black text-sm sm:text-base tracking-wide truncate drop-shadow"
-                        style={{ color: 'var(--text-light)' }}
+                        className="font-black text-sm sm:text-base tracking-wide truncate drop-shadow light:drop-shadow-none"
+                        style={{ color: 'var(--ui-ink)' }}
                       >
                         {player.name}
                       </span>
                       {player.team && (
                         <span
                           className="text-[10px] font-bold uppercase tracking-wider"
-                          style={{ color: 'var(--accent-gold)' }}
+                          style={{ color: 'var(--ui-modal-gold)' }}
                         >
                           {player.team === 'TEAM_A' ? 'Team A' : 'Team B'}
                         </span>
@@ -359,7 +359,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     <span
                       className="font-extrabold italic text-sm sm:text-base tracking-wider drop-shadow select-none"
                       style={{
-                        color: isWinner ? 'var(--ui-modal-winner)' : 'var(--ui-modal-loser)',
+                        color: isWinner ? 'var(--ui-modal-winner)' : 'var(--ui-modal-loser-text)',
                       }}
                     >
                       {isWinner ? 'Winner' : 'Loser'}

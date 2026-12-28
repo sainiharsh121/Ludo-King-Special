@@ -36,8 +36,8 @@ export const DEFAULT_TEAMUP_COLORS: Record<TeamUpPlayerKey, string> = {
 const OLD_DEFAULT_COLORS: Record<string, string> = { '#b21919': '#ff0000', '#e6cc46': '#ffff00' };
 
 const TEAMS: { name: string; players: TeamUpPlayerKey[]; chip: string }[] = [
-  { name: 'Team A', players: ['p1', 'p3'], chip: 'border-sky-300/40 bg-sky-400/20 text-sky-200' },
-  { name: 'Team B', players: ['p2', 'p4'], chip: 'border-rose-300/40 bg-rose-400/20 text-rose-200' },
+  { name: 'Team A', players: ['p1', 'p3'], chip: 'border-sky-300/40 bg-sky-400/20 text-sky-200 light:text-sky-800' },
+  { name: 'Team B', players: ['p2', 'p4'], chip: 'border-rose-300/40 bg-rose-400/20 text-rose-200 light:text-rose-800' },
 ];
 
 const HELP_ITEMS = [
@@ -291,13 +291,13 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
     const meta = getPlayerMeta(key);
     const seat = `Player ${key.slice(1)}`;
     return (
-      <div key={key} className="flex items-center gap-2 p-1.5 rounded-xl border border-white/10 bg-white/5">
+      <div key={key} className="flex items-center gap-2 p-1.5 rounded-xl border border-ink/10 bg-ink/5">
         <button
           type="button"
           onClick={() => handleOpenColorPicker(key)}
           aria-label={`Change ${seat} token colour, now ${meta.colorName}`}
           title="Change token colour"
-          className={`relative flex items-center justify-center w-12 h-12 shrink-0 rounded-lg border bg-slate-950/50 hover:bg-white/10 active:scale-95 transition duration-150 cursor-pointer ${FOCUS_RING}`}
+          className={`relative flex items-center justify-center w-12 h-12 shrink-0 rounded-lg border bg-ui-950/50 hover:bg-ink/10 active:scale-95 transition duration-150 cursor-pointer ${FOCUS_RING}`}
           style={{ borderColor: meta.currentColor }}
         >
           <TokenPreviewSVG customHex={meta.currentColor} tokenType={selectedToken} className="w-8 h-10" />
@@ -317,7 +317,7 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
           autoComplete="off"
           aria-label={`${seat} name`}
           placeholder={seat}
-          className={`flex-1 min-w-0 h-11 px-2.5 rounded-lg border border-white/15 bg-slate-950/50 text-[13px] font-bold text-white placeholder:text-white/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
+          className={`flex-1 min-w-0 h-11 px-2.5 rounded-lg border border-ink/15 bg-ui-950/50 text-[13px] font-bold text-ink placeholder:text-ink/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
         />
       </div>
     );
@@ -353,11 +353,11 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
             <Modal title="Team Up rules" onClose={closeHelp}>
               <ul className="flex flex-col gap-2">
                 {HELP_ITEMS.map(({ Icon, title, text }) => (
-                  <li key={title} className="flex gap-2.5 p-2.5 rounded-xl border border-white/10 bg-white/5">
-                    <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[var(--ui-arcade-g1)]" aria-hidden="true" />
+                  <li key={title} className="flex gap-2.5 p-2.5 rounded-xl border border-ink/10 bg-ink/5">
+                    <Icon className="w-4 h-4 mt-0.5 shrink-0 text-gold" aria-hidden="true" />
                     <div className="min-w-0">
-                      <h4 className="text-[13px] font-extrabold text-white">{title}</h4>
-                      <p className="text-xs leading-relaxed text-white/75">{text}</p>
+                      <h4 className="text-[13px] font-extrabold text-ink">{title}</h4>
+                      <p className="text-xs leading-relaxed text-ink/75">{text}</p>
                     </div>
                   </li>
                 ))}
@@ -367,8 +367,8 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
 
           {activePickerPlayer && pickerMeta && (
             <Modal title="Token colour" onClose={closePicker}>
-              <p className="mb-3 text-xs leading-relaxed text-white/75">
-                Choosing for <b className="text-white">{pickerMeta.name}</b> ({pickerMeta.teamLabel}). Pick a taken
+              <p className="mb-3 text-xs leading-relaxed text-ink/75">
+                Choosing for <b className="text-ink">{pickerMeta.name}</b> ({pickerMeta.teamLabel}). Pick a taken
                 colour to swap with that player.
               </p>
               <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Token colours">
@@ -383,12 +383,12 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
                       aria-pressed={isCurrent}
                       aria-label={`${opt.name}${isCurrent ? ', current colour' : owner ? `, swap with ${getPlayerMeta(owner).name}` : ''}`}
                       className={`relative flex flex-col items-center justify-center gap-1 h-[5.25rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
-                        owner ? 'bg-white/15' : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
-                      } ${isCurrent ? 'ring-2 ring-[var(--ui-arcade-g1)]' : ''}`}
+                        owner ? 'bg-ink/15' : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
+                      } ${isCurrent ? 'ring-2 ring-gold' : ''}`}
                       style={owner ? { borderColor: opt.hex } : undefined}
                     >
                       <TokenPreviewSVG customHex={opt.hex} tokenType={selectedToken} className="w-9 h-11" />
-                      <span className={`text-[11px] font-bold leading-none ${owner ? 'text-white' : 'text-white/70'}`}>
+                      <span className={`text-[11px] font-bold leading-none ${owner ? 'text-ink' : 'text-ink/70'}`}>
                         {opt.name}
                       </span>
                       {owner && (
@@ -428,9 +428,9 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
 
         {renderTeam(TEAMS[0])}
         <div className="flex items-center gap-2 my-2.5" aria-hidden="true">
-          <span className="flex-1 h-px bg-white/15" />
-          <span className="text-[11px] font-black tracking-wider text-[var(--ui-arcade-g1)]">VS</span>
-          <span className="flex-1 h-px bg-white/15" />
+          <span className="flex-1 h-px bg-ink/15" />
+          <span className="text-[11px] font-black tracking-wider text-gold">VS</span>
+          <span className="flex-1 h-px bg-ink/15" />
         </div>
         {renderTeam(TEAMS[1])}
       </GlassPanel>
@@ -445,16 +445,16 @@ export const PassNPlayTeamUpSetupScreen: React.FC<PassNPlayTeamUpSetupScreenProp
           className={`flex items-center justify-between gap-3 w-full p-3 rounded-2xl text-left cursor-pointer ${FOCUS_RING}`}
         >
           <span className="min-w-0">
-            <span className="block text-[13px] font-black uppercase tracking-wider text-[var(--ui-arcade-g1)]">
+            <span className="block text-[13px] font-black uppercase tracking-wider text-gold">
               Friendly kill
             </span>
-            <span className="block text-[11px] leading-tight text-white/60">
+            <span className="block text-[11px] leading-tight text-ink/60">
               {friendlyKill ? 'Teammates can capture each other' : 'Teammates share a cell safely'}
             </span>
           </span>
           <span
             className={`relative w-11 h-6 shrink-0 rounded-full border transition duration-150 ${
-              friendlyKill ? 'border-[var(--ui-arcade-g2)] bg-[var(--ui-arcade-g2)]' : 'border-white/20 bg-white/10'
+              friendlyKill ? 'border-[var(--ui-arcade-g2)] bg-[var(--ui-arcade-g2)]' : 'border-ink/20 bg-ink/10'
             }`}
             aria-hidden="true"
           >

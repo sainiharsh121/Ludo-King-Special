@@ -81,8 +81,8 @@ const TokenOption: React.FC<{
     onClick={() => onSelect(token.id)}
     className={`relative flex items-center justify-center aspect-square min-w-0 flex-1 max-w-[3.75rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
       selected
-        ? 'border-[var(--ui-arcade-g2)] bg-white/15 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
-        : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
+        ? 'border-[var(--ui-arcade-g2)] bg-ink/15 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
+        : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
     }`}
   >
     <TokenPreviewSVG
@@ -108,13 +108,13 @@ const TokenOption: React.FC<{
 const ModeGlyph: React.FC<{ mode: PassNPlaySubMode }> = ({ mode }) => {
   if (mode === 'TEAM_UP') {
     return (
-      <span className="flex items-center gap-0.5 text-[10px] font-black leading-none text-white">
-        2<span className="text-[var(--ui-arcade-g1)]">v</span>2
+      <span className="flex items-center gap-0.5 text-[10px] font-black leading-none text-[var(--text-light)]">
+        2<span style={{ color: 'var(--ui-arcade-g1)' }}>v</span>2
       </span>
     );
   }
-  if (mode === 'QUICK') return <Zap className="w-4.5 h-4.5 text-[var(--ui-arcade-g1)]" aria-hidden="true" />;
-  return <Users className="w-4.5 h-4.5 text-white" aria-hidden="true" />;
+  if (mode === 'QUICK') return <Zap className="w-4.5 h-4.5" style={{ color: 'var(--ui-arcade-g1)' }} aria-hidden="true" />;
+  return <Users className="w-4.5 h-4.5 text-[var(--text-light)]" aria-hidden="true" />;
 };
 
 const ModeOption: React.FC<{
@@ -132,20 +132,20 @@ const ModeOption: React.FC<{
     onClick={() => onSelect(mode.id)}
     className={`flex items-center gap-3 w-full max-w-[13.5rem] self-center h-10 px-2 rounded-xl border text-left transition duration-150 cursor-pointer active:scale-[0.99] ${FOCUS_RING} ${
       selected
-        ? 'border-[var(--ui-arcade-g2)] bg-white/12 shadow-[0_0_14px_rgba(245,158,11,0.35)]'
-        : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
+        ? 'border-[var(--ui-arcade-g2)] bg-ink/12 shadow-[0_0_14px_rgba(245,158,11,0.35)]'
+        : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
     }`}
   >
     <span
-      className="flex items-center justify-center w-7 h-7 shrink-0 rounded-md border border-white/15"
-      style={{ backgroundImage: 'linear-gradient(160deg, var(--ui-arcade-stage-1), var(--ui-arcade-stage-3))' }}
+      className="flex items-center justify-center w-7 h-7 shrink-0 rounded-md border border-ink/15"
+      style={{ backgroundImage: 'linear-gradient(160deg, var(--ui-tile-1), var(--ui-tile-3))' }}
     >
       <ModeGlyph mode={mode.id} />
     </span>
 
     <span className="flex-1 min-w-0">
       <span className="flex items-center gap-2">
-        <span className="text-sm font-extrabold text-white">{mode.title}</span>
+        <span className="text-sm font-extrabold text-ink">{mode.title}</span>
       </span>
     </span>
 
@@ -153,7 +153,7 @@ const ModeOption: React.FC<{
       className={`flex items-center justify-center w-5 h-5 shrink-0 rounded-full border-2 transition duration-150 ${
         selected
           ? 'border-[var(--ui-arcade-g2)] bg-[var(--ui-arcade-g2)] text-[var(--text-dark)]'
-          : 'border-white/35'
+          : 'border-ink/35'
       }`}
       aria-hidden="true"
     >
@@ -281,7 +281,7 @@ export const PassNPlaySetupScreen: React.FC<PassNPlaySetupScreenProps> = ({
             aria-live="polite"
             className="absolute bottom-20 inset-x-3 z-40 flex justify-center pointer-events-none animate-in fade-in slide-in-from-bottom-2 duration-150"
           >
-            <div className="px-3.5 py-1.5 rounded-full border border-[var(--ui-arcade-g2)]/70 bg-slate-950/90 text-xs font-bold text-[var(--ui-arcade-g1)] shadow-xl backdrop-blur-md">
+            <div className="px-3.5 py-1.5 rounded-full border border-[var(--ui-arcade-g2)]/70 bg-ui-950/90 text-xs font-bold text-gold shadow-xl backdrop-blur-md">
               {toast}
             </div>
           </div>
@@ -292,9 +292,9 @@ export const PassNPlaySetupScreen: React.FC<PassNPlaySetupScreenProps> = ({
           <Modal title="Game modes guide" onClose={closeHelp}>
             <ul className="flex flex-col gap-2">
               {MODES.map(m => (
-                <li key={m.id} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
-                  <span className="block text-[13px] font-extrabold text-[var(--ui-arcade-g1)]">{m.title}</span>
-                  <span className="block text-xs leading-snug text-white/75">{m.blurb}</span>
+                <li key={m.id} className="rounded-xl border border-ink/10 bg-ink/5 px-3 py-2">
+                  <span className="block text-[13px] font-extrabold text-gold">{m.title}</span>
+                  <span className="block text-xs leading-snug text-ink/75">{m.blurb}</span>
                 </li>
               ))}
             </ul>
@@ -329,15 +329,15 @@ export const PassNPlaySetupScreen: React.FC<PassNPlaySetupScreenProps> = ({
         type="button"
         onClick={click(() => setShowThemes(true))}
         aria-haspopup="dialog"
-        className={`flex items-center gap-2.5 w-full h-11 px-3 rounded-xl border border-white/15 backdrop-blur-md hover:bg-white/10 active:scale-[0.99] transition duration-150 cursor-pointer ${FOCUS_RING}`}
+        className={`flex items-center gap-2.5 w-full h-11 px-3 rounded-xl border border-ink/15 backdrop-blur-md hover:bg-ink/10 active:scale-[0.99] transition duration-150 cursor-pointer ${FOCUS_RING}`}
         style={{ backgroundColor: GLASS_BG }}
       >
         <ThemeSwatch theme={theme.id} className="w-7 h-7" />
         <span className="flex-1 text-left min-w-0">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-white/60 leading-none">Board theme</span>
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-ink/60 leading-none">Board theme</span>
           <span className="block text-[13px] font-extrabold truncate">{theme.name}</span>
         </span>
-        <ChevronDown className="w-4 h-4 text-[var(--ui-arcade-g1)]" aria-hidden="true" />
+        <ChevronDown className="w-4 h-4 text-gold" aria-hidden="true" />
       </button>
 
       {/* ---- Select token ---- */}

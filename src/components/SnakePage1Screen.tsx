@@ -47,8 +47,8 @@ const TokenOption: React.FC<{
     onClick={() => onSelect(token.id)}
     className={`relative flex items-center justify-center aspect-square min-w-0 flex-1 max-w-[3.75rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
       selected
-        ? 'border-[var(--ui-arcade-g2)] bg-white/15 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
-        : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
+        ? 'border-[var(--ui-arcade-g2)] bg-ink/15 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
+        : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
     }`}
   >
     <TokenPreviewSVG
@@ -187,7 +187,7 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
               aria-live="polite"
               className="absolute bottom-20 inset-x-3 z-40 flex justify-center pointer-events-none animate-in fade-in slide-in-from-bottom-2 duration-150"
             >
-              <div className="px-3.5 py-1.5 rounded-full border border-[var(--ui-arcade-g2)]/70 bg-slate-950/90 text-xs font-bold text-[var(--ui-arcade-g1)] shadow-xl backdrop-blur-md">
+              <div className="px-3.5 py-1.5 rounded-full border border-[var(--ui-arcade-g2)]/70 bg-ui-950/90 text-xs font-bold text-gold shadow-xl backdrop-blur-md">
                 {toast}
               </div>
             </div>
@@ -214,15 +214,15 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
         type="button"
         onClick={click(() => setShowThemes(true))}
         aria-haspopup="dialog"
-        className={`flex items-center gap-2.5 w-full h-11 px-3 rounded-xl border border-white/15 backdrop-blur-md hover:bg-white/10 active:scale-[0.99] transition duration-150 cursor-pointer ${FOCUS_RING}`}
+        className={`flex items-center gap-2.5 w-full h-11 px-3 rounded-xl border border-ink/15 backdrop-blur-md hover:bg-ink/10 active:scale-[0.99] transition duration-150 cursor-pointer ${FOCUS_RING}`}
         style={{ backgroundColor: GLASS_BG }}
       >
         <ThemeSwatch theme={theme.id} className="w-7 h-7" />
         <span className="flex-1 text-left min-w-0">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-white/60 leading-none">Board theme</span>
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-ink/60 leading-none">Board theme</span>
           <span className="block text-[13px] font-extrabold truncate">{theme.name}</span>
         </span>
-        <ChevronDown className="w-4 h-4 text-[var(--ui-arcade-g1)]" aria-hidden="true" />
+        <ChevronDown className="w-4 h-4 text-gold" aria-hidden="true" />
       </button>
 
       {/* ---- token style ---- */}
@@ -305,8 +305,8 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
                 aria-pressed={isSelected}
                 aria-label={`${opt.name}${isSelected ? `, Player ${assignedIndex + 1}` : ''}`}
                 className={`relative flex flex-col items-center justify-center gap-0.5 h-[3.9rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
-                  isSelected ? 'bg-white/15' : 'border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30'
-                } ${isTargetSlot ? 'ring-2 ring-[var(--ui-arcade-g1)]' : ''}`}
+                  isSelected ? 'bg-ink/15' : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
+                } ${isTargetSlot ? 'ring-2 ring-gold' : ''}`}
                 style={isSelected ? { borderColor: opt.hex } : undefined}
               >
                 <TokenPreviewSVG
@@ -314,7 +314,7 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
                   tokenType={token}
                   className={`w-6 h-8 transition-opacity ${isSelected ? '' : 'opacity-80'}`}
                 />
-                <span className={`text-[10px] font-bold leading-none ${isSelected ? 'text-white' : 'text-white/70'}`}>
+                <span className={`text-[10px] font-bold leading-none ${isSelected ? 'text-ink' : 'text-ink/70'}`}>
                   {opt.name}
                 </span>
                 {isSelected && (
@@ -333,7 +333,7 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
         <p
           role="status"
           className={`mt-2.5 flex items-center gap-1.5 text-[11px] font-bold ${
-            complete ? 'text-emerald-300' : 'text-[var(--ui-arcade-g1)]'
+            complete ? 'text-emerald-300 light:text-emerald-800' : 'text-gold'
           }`}
         >
           {complete ? (
@@ -358,18 +358,18 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
                 key={idx}
                 onClick={() => setActiveSlot(idx)}
                 className={`flex items-center gap-2 p-1.5 rounded-xl border transition duration-150 cursor-pointer ${
-                  isTargetSlot ? 'border-[var(--ui-arcade-g2)] bg-white/10' : 'border-white/10 bg-white/5 hover:bg-white/10'
+                  isTargetSlot ? 'border-[var(--ui-arcade-g2)] bg-ink/10' : 'border-ink/10 bg-ink/5 hover:bg-ink/10'
                 }`}
               >
                 <span
-                  className="flex items-center justify-center w-10 h-10 shrink-0 rounded-lg border bg-slate-950/50"
+                  className="flex items-center justify-center w-10 h-10 shrink-0 rounded-lg border bg-ui-950/50"
                   style={{ borderColor: colorOption ? colorOption.hex : undefined }}
                   title={colorOption ? `${colorOption.name} token` : 'No colour chosen'}
                 >
                   {assignedHex ? (
                     <TokenPreviewSVG customHex={assignedHex} tokenType={token} className="w-6 h-8" />
                   ) : (
-                    <span className="text-xs font-black text-white/50" aria-hidden="true">+</span>
+                    <span className="text-xs font-black text-ink/50 light:text-ink/65" aria-hidden="true">+</span>
                   )}
                 </span>
 
@@ -382,7 +382,7 @@ export const SnakePage1Screen: React.FC<SnakePage1ScreenProps> = ({
                   autoComplete="off"
                   aria-label={`Player ${idx + 1} name`}
                   placeholder={`Player ${idx + 1}`}
-                  className={`flex-1 min-w-0 h-10 px-2.5 rounded-lg border border-white/15 bg-slate-950/50 text-[13px] font-bold text-white placeholder:text-white/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
+                  className={`flex-1 min-w-0 h-10 px-2.5 rounded-lg border border-ink/15 bg-ui-950/50 text-[13px] font-bold text-ink placeholder:text-ink/40 focus:border-[var(--ui-arcade-g2)] ${FOCUS_RING}`}
                 />
               </div>
             );
