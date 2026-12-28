@@ -59,7 +59,9 @@ import {
   generateInitialHazards
 } from './utils/boardCoordinates';
 import { applyCustomRules, loadCustomRules, loadAdminProfile } from './utils/customSettings';
-import { recordMatch, MatchSeat } from './utils/playerStats';
+import { addOwnerXp, recordMatch, MatchSeat } from './utils/playerStats';
+import { SpinPrize } from './utils/dailySpin';
+import { unlockAvatar } from './utils/avatarShop';
 import { createAwardGuard } from './utils/awardOnce';
 import { THEME_PRICES, isThemeOwned, markThemeOwned, loadSelectedTheme, saveSelectedTheme } from './utils/themeShop';
 import { LevelUpModal } from './components/LevelUpModal';
@@ -539,6 +541,23 @@ export const App: React.FC = () => {
       setLevelUp({ level: result.ownerLevelAfter, coins: result.coinsEarned });
     }
   }, [addCoins]);
+  // Daily spin: everything is saved when the wheel starts; a level-up is only shown once it stops.
+  const spinLevelUpRef = useRef<{ level: number; coins: number } | null>(null);
+  const awardSpin = useCallback((prize: SpinPrize) => {
+    if (prize.kind === 'coins') addCoins(prize.amount);
+    else if (prize.kind === 'avatar') unlockAvatar(prize.avatar);
+    else {
+      const result = addOwnerXp(prize.amount, loadAdminProfile().name);
+      if (result.coinsEarned > 0) addCoins(result.coinsEarned);
+      if (result.ownerLevelAfter > result.ownerLevelBefore) {
+        spinLevelUpRef.current = { level: result.ownerLevelAfter, coins: result.coinsEarned };
+      }
+    }
+  }, [addCoins]);
+  const showSpinLevelUp = useCallback(() => {
+    if (spinLevelUpRef.current) setLevelUp(spinLevelUpRef.current);
+    spinLevelUpRef.current = null;
+  }, []);
   const [isGameOverOpen, setIsGameOverOpen] = useState<boolean>(false);
   const [isGameMenuOpen, setIsGameMenuOpen] = useState<boolean>(false);
   const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
@@ -1507,6 +1526,8 @@ export const App: React.FC = () => {
           }}
           onOpenSettings={() => setIsSetupOpen(true)}
           settingsOpen={isSetupOpen}
+          onSpinStart={awardSpin}
+          onSpinEnd={showSpinLevelUp}
           coins={coins}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
