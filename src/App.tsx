@@ -60,7 +60,8 @@ import {
   generateInitialHazards
 } from './utils/boardCoordinates';
 import { applyCustomRules, loadCustomRules, loadAdminProfile } from './utils/customSettings';
-import { addOwnerXp, recordMatch, MatchSeat } from './utils/playerStats';
+import { addOwnerXp, ownerSeatOf, recordMatch, MatchSeat } from './utils/playerStats';
+import { countForMissions, isComputerMatch, leaveComputerMatch, MatchReward, rewardMatch, startComputerMatch } from './utils/rewards';
 import { SpinPrize } from './utils/dailySpin';
 import { unlockAvatar } from './utils/avatarShop';
 import { createAwardGuard } from './utils/awardOnce';
@@ -551,8 +552,17 @@ export const App: React.FC = () => {
     // A match restored already finished was rewarded before the app closed.
     if (initialMatch?.phase === 'GAME_OVER') awardGuardRef.current(matchIdRef.current);
   }
-  const awardMatch = useCallback((seats: MatchSeat[]) => {
-    const result = recordMatch(seats, loadAdminProfile().name);
+  /** Coins of the match that just finished, for the result screen. */
+  const [matchReward, setMatchReward] = useState<MatchReward | null>(null);
+  const awardMatch = useCallback((seats: MatchSeat[], mode: GameMode | 'SNAKES') => {
+    const ownerName = loadAdminProfile().name;
+    const reward = rewardMatch(
+      { seats, ownerName, snakes: mode === 'SNAKES', vsComputer: isComputerMatch(mode, seats, ownerName) },
+      new Date(),
+    );
+    setMatchReward(reward);
+    if (reward) addCoins(reward.matchCoins + reward.streakCoins);
+    const result = recordMatch(seats, ownerName);
     if (result.coinsEarned > 0) addCoins(result.coinsEarned);
     if (result.ownerLevelAfter > result.ownerLevelBefore) {
       setLevelUp({ level: result.ownerLevelAfter, coins: result.coinsEarned });
@@ -560,6 +570,17 @@ export const App: React.FC = () => {
   }, [addCoins]);
   // Daily spin: everything is saved when the wheel starts; a level-up is only shown once it stops.
   const spinLevelUpRef = useRef<{ level: number; coins: number } | null>(null);
+  const awardSnakeMatch = useCallback((seats: MatchSeat[]) => awardMatch(seats, 'SNAKES'), [awardMatch]);
+  const seatsOf = (list: Player[]): MatchSeat[] =>
+    list.map(p => ({ name: p.name, rank: p.rank, exited: !p.isActive, isBot: !!p.isAi }));
+  /** Win streak: remembers that a match against the computer is running. */
+  const openComputerMatch = (list: Player[], mode: GameMode) => {
+    if (isComputerMatch(mode, seatsOf(list), loadAdminProfile().name)) startComputerMatch(new Date());
+  };
+  /** Daily missions: a token cut or brought home by the phone's owner. */
+  const countOwnerAction = (player: Player | undefined, action: 'cut' | 'home') => {
+    if (player && ownerSeatOf(seatsOf([player]), loadAdminProfile().name)) countForMissions(action, new Date());
+  };
   const awardSpin = useCallback((prize: SpinPrize) => {
     if (prize.kind === 'coins') addCoins(prize.amount);
     else if (prize.kind === 'avatar') unlockAvatar(prize.avatar);
@@ -906,6 +927,7 @@ export const App: React.FC = () => {
     const isMovingPlayerFinished = gameMode !== 'TEAM_UP' && !!movingPlayerState && isPlayerFinished(movingPlayerState, gameMode);
 
     // Play specific landing triggers for attacker
+    if (finalReachedHome) countOwnerAction(controllingPlayer, 'home');
     if (outcome.fromStep === -1) {
       soundEngine.playPawnUnlock();
     } else if (outcome.landedOnFreezeStar) {
@@ -999,6 +1021,7 @@ export const App: React.FC = () => {
 
     // Capture Rewind Animation: Victim token retraces exact path back to base
     if (effectiveCaptured) {
+      countOwnerAction(controllingPlayer, 'cut');
       soundEngine.playCaptureSound();
       setNotification(`💥 Captured ${effectiveCaptured.playerColor} token! Bonus Roll!`);
 
@@ -1020,6 +1043,7 @@ export const App: React.FC = () => {
     // Pair rule: moving one token off a box it shared with an opponent leaves the other one alone there -> it is killed
     const leftBehind = outcome.leftBehindCapturedPawn;
     if (leftBehind) {
+      countOwnerAction(players.find(p => p.color === leftBehind.killerColor), 'cut');
       const killerName = players.find(p => p.color === leftBehind.killerColor)?.name ?? leftBehind.killerColor;
       soundEngine.playCaptureSound();
       setNotification(`💥 ${killerName} killed the ${leftBehind.playerColor} token left alone on the box!`);
@@ -1254,7 +1278,7 @@ export const App: React.FC = () => {
   // Ludo game over: reward XP / coins once per match
   useEffect(() => {
     if (phase !== 'GAME_OVER' || !awardGuardRef.current(matchIdRef.current)) return;
-    awardMatch(players.map(p => ({ name: p.name, rank: p.rank, exited: !p.isActive, isBot: !!p.isAi })));
+    awardMatch(seatsOf(players), gameMode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -1281,6 +1305,7 @@ export const App: React.FC = () => {
       rank: null,
     }));
     setPlayers(resetPlayers);
+    openComputerMatch(resetPlayers, gameMode);
     const firstActiveIdx = resetPlayers.findIndex(p => p.isActive);
     setActivePlayerIndex(firstActiveIdx >= 0 ? firstActiveIdx : 0);
     setDiceValue(6);
@@ -1318,6 +1343,7 @@ export const App: React.FC = () => {
     setRules(effectiveRules);
     setGameMode(mode);
     setPlayers(newPlayers);
+    openComputerMatch(newPlayers, mode);
     const firstActiveIdx = newPlayers.findIndex(p => p.isActive);
     setActivePlayerIndex(firstActiveIdx >= 0 ? firstActiveIdx : 0);
     setDiceValue(6);
@@ -1360,6 +1386,7 @@ export const App: React.FC = () => {
     setGameMode(savedGame.gameMode);
     setRules(savedGame.rules);
     setPlayers(savedGame.players);
+    openComputerMatch(savedGame.players, savedGame.gameMode);
     setActivePlayerIndex(savedGame.activePlayerIndex);
     setDiceValue(6);
     resetKindDice();
@@ -1409,6 +1436,7 @@ export const App: React.FC = () => {
 
   const handleConfirmExit = () => {
     soundEngine.playButtonClick();
+    leaveComputerMatch(new Date());
     setIsExitConfirmOpen(false);
     setIsGameMenuOpen(false);
     setCurrentScreen(screenAfterMatch());
@@ -1548,6 +1576,7 @@ export const App: React.FC = () => {
           settingsOpen={isSetupOpen}
           onSpinStart={awardSpin}
           onSpinEnd={showSpinLevelUp}
+          onCoins={addCoins}
           coins={coins}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
@@ -1577,7 +1606,7 @@ export const App: React.FC = () => {
         />
       ) : currentScreen === 'SNAKE_GAME' ? (
         /* ==================== SNAKES & LADDERS: THE GAME ==================== */
-        <SnakeGameScreen onExit={() => setCurrentScreen('SNAKE_PAGE_2')} onMatchFinished={awardMatch} holdResults={!!levelUp} />
+        <SnakeGameScreen onExit={() => setCurrentScreen('SNAKE_PAGE_2')} onMatchFinished={awardSnakeMatch} reward={matchReward} holdResults={!!levelUp} />
       ) : currentScreen === 'PASS_N_PLAY_SETUP' ? (
         /* ==================== 2. PAGE 4: PASS & PLAY SETUP (Image Reference) ==================== */
         <PassNPlaySetupScreen
@@ -1811,6 +1840,7 @@ export const App: React.FC = () => {
         players={players}
         gameMode={gameMode}
         winningTeam={winningTeam}
+        reward={matchReward}
         onRestart={handleRematch}
         onHome={() => {
           setIsGameOverOpen(false);

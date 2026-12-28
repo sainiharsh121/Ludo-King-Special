@@ -4,6 +4,8 @@ import { soundEngine } from '../utils/soundEngine';
 import confetti from 'canvas-confetti';
 import { Crown, RotateCcw, Volume2, VolumeX, Sparkles, Share2, Check, Menu } from 'lucide-react';
 import { useBackHandler } from '../utils/nativeNavigation';
+import { MatchReward } from '../utils/rewards';
+import { MatchRewardLine } from './MatchRewardLine';
 
 interface GameOverModalProps {
   isOpen: boolean;
@@ -12,6 +14,8 @@ interface GameOverModalProps {
   onHome?: () => void;
   gameMode?: string;
   winningTeam?: number | null;
+  /** Coins of this match; null when the phone's owner did not finish it. */
+  reward: MatchReward | null;
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
@@ -21,6 +25,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onHome,
   gameMode,
   winningTeam,
+  reward,
 }) => {
   useBackHandler(isOpen, onHome || (() => {}));
   const [isMuted, setIsMuted] = useState<boolean>(!soundEngine.enabled);
@@ -369,6 +374,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               );
             })}
           </div>
+
+          <MatchRewardLine reward={reward} />
 
           {/* 4. Action Buttons Toolbar (Menu, Audio Mute, Share, Rematch matching reference snap) */}
           <div className="flex items-center justify-between gap-2 pt-1.5">

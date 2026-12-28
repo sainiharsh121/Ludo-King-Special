@@ -102,7 +102,7 @@ for (const m of UI_MODES) {
 }
 
 // ---- no page part keeps a colour that only works on navy ----
-const THEMED = ['SetupUI', 'BottomSheet', 'HomeScreen', 'PassNPlaySetupScreen', 'PassNPlayClassicSetupScreen', 'PassNPlayTeamUpSetupScreen', 'SnakePage1Screen', 'SnakePage2Screen', 'ThemePicker', 'LeaderboardModal', 'LevelUpModal', 'ExitPlayerModal', 'SnakeGameOverModal', 'SnakeGameScreen', 'SavedGamesModal', 'ThemesModal', 'SpinWheelModal'];
+const THEMED = ['SetupUI', 'BottomSheet', 'HomeScreen', 'PassNPlaySetupScreen', 'PassNPlayClassicSetupScreen', 'PassNPlayTeamUpSetupScreen', 'SnakePage1Screen', 'SnakePage2Screen', 'ThemePicker', 'LeaderboardModal', 'LevelUpModal', 'ExitPlayerModal', 'SnakeGameOverModal', 'SnakeGameScreen', 'SavedGamesModal', 'ThemesModal', 'SpinWheelModal', 'RewardModals', 'MatchRewardLine'];
 const files = [...THEMED.map(n => `src/components/${n}.tsx`), 'src/App.tsx'];
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');

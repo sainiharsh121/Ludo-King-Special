@@ -43,6 +43,14 @@ function saveStats(stats: Record<string, PlayerRecord>): void {
 /** Lower is better: a win, then other finishes, then leaving. */
 const resultScore = (s: MatchSeat) => (s.exited ? 1000 : s.rank ?? 999);
 
+/** The owner's seat (their best one if the name is used twice); undefined when the owner did not play. */
+export function ownerSeatOf(seats: readonly MatchSeat[], ownerName: string): MatchSeat | undefined {
+  if (!ownerName.trim()) return undefined;
+  return seats
+    .filter(s => !s.isBot && nameKey(s.name) === nameKey(ownerName))
+    .sort((a, b) => resultScore(a) - resultScore(b))[0];
+}
+
 export function recordMatch(
   seats: MatchSeat[],
   ownerName: string,
@@ -90,6 +98,10 @@ export function addOwnerXp(amount: number, ownerName: string): { ownerLevelBefor
   saveStats(stats);
   const ownerLevelAfter = levelInfo(rec.xp).level;
   return { ownerLevelBefore, ownerLevelAfter, coinsEarned: levelRewardCoins(ownerLevelBefore, ownerLevelAfter) };
+}
+
+export function getOwnerXp(): number {
+  return loadStats()[OWNER_KEY]?.xp ?? 0;
 }
 
 export function getOwnerLevel(_ownerName: string): ReturnType<typeof levelInfo> {

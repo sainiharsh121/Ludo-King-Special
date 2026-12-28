@@ -1129,6 +1129,34 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+/* Next level that pays coins, above the game modes */
+.home-next {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-ink);
+}
+.home-next-bar {
+  flex: 1 1 0;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ui-ink) 20%, transparent);
+}
+.home-next-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ui-gold);
+}
 .home-mode {
   position: relative;
   display: flex;

@@ -21,6 +21,20 @@ export function levelInfo(totalXp: number): { level: number; xpIntoLevel: number
   return { level, xpIntoLevel: xp, xpForNext: xpToNext(level) };
 }
 
+/** The next level that pays coins, how much XP is missing, and how far along (0 to 1) since the last one. */
+export function nextCoinLevel(totalXp: number): { level: number; xpLeft: number; progress: number } {
+  const { level, xpIntoLevel } = levelInfo(totalXp);
+  const start = Math.floor(level / LEVEL_REWARD_EVERY) * LEVEL_REWARD_EVERY;
+  const target = start + LEVEL_REWARD_EVERY;
+  let all = 0;
+  let done = xpIntoLevel;
+  for (let l = Math.max(1, start); l < target; l++) {
+    all += xpToNext(l);
+    if (l < level) done += xpToNext(l);
+  }
+  return { level: target, xpLeft: all - done, progress: done / all };
+}
+
 /** XP for one finished match: 1st place 100, any other finish 30, leaving the match 0. */
 export function matchXp(rank: number | null, exited: boolean): number {
   if (exited) return 0;

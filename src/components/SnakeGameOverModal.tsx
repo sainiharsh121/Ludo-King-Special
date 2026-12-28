@@ -5,6 +5,8 @@ import { TokenId, PlayerColor } from '../types/ludo';
 import { TokenPreviewSVG } from './TokenPreviewSVG';
 import { soundEngine } from '../utils/soundEngine';
 import { useBackHandler } from '../utils/nativeNavigation';
+import { MatchReward } from '../utils/rewards';
+import { MatchRewardLine } from './MatchRewardLine';
 
 export interface SnakeResultRow {
   seat: number;
@@ -20,6 +22,8 @@ interface SnakeGameOverModalProps {
   tokenId: TokenId;
   /** Finishers in order, then the players who left. */
   rows: SnakeResultRow[];
+  /** Coins of this match; null when the phone's owner did not finish it. */
+  reward: MatchReward | null;
   onRematch: () => void;
   onExit: () => void;
 }
@@ -27,7 +31,7 @@ interface SnakeGameOverModalProps {
 const ORDINAL = ['', '1st', '2nd', '3rd', '4th'];
 
 /** Shown when the Snakes & Ladders match ends: the winner, the finishing order, Rematch and Exit. */
-export const SnakeGameOverModal: React.FC<SnakeGameOverModalProps> = ({ isOpen, tokenId, rows, onRematch, onExit }) => {
+export const SnakeGameOverModal: React.FC<SnakeGameOverModalProps> = ({ isOpen, tokenId, rows, reward, onRematch, onExit }) => {
   useBackHandler(isOpen, onExit);
 
   useEffect(() => {
@@ -71,6 +75,8 @@ export const SnakeGameOverModal: React.FC<SnakeGameOverModalProps> = ({ isOpen, 
               </li>
             ))}
           </ul>
+
+          {reward && <div className="mt-3 w-full"><MatchRewardLine reward={reward} /></div>}
 
           <div className="mt-4 flex w-full items-center gap-3">
             <button

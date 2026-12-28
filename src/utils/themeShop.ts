@@ -4,7 +4,7 @@
 import { BoardTheme } from '../types/ludo';
 import { spendCoins } from './coins';
 
-export const THEME_PRICES: Record<BoardTheme, number> = { classic: 0, wood: 500, royal: 1000, neon: 1500 };
+export const THEME_PRICES: Record<BoardTheme, number> = { classic: 0, wood: 2500, royal: 6000, neon: 12000 };
 export const OWNED_THEMES_STORAGE_KEY = 'ludo_owned_themes';
 
 const isTheme = (v: unknown): v is BoardTheme => typeof v === 'string' && v in THEME_PRICES;
