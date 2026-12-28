@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { soundEngine } from '../utils/soundEngine';
+import { useBackHandler } from '../utils/nativeNavigation';
 import { ArrowLeft, Volume2, VolumeX, X } from 'lucide-react';
 
 /**
@@ -140,7 +141,7 @@ export const SetupShell: React.FC<{
   children: React.ReactNode;
 }> = ({ title, onBack, backLabel, soundEnabled, onToggleSound, footer, overlays, children }) => (
   <div
-    className="relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] bg-[var(--ui-page)] text-ink animate-in fade-in duration-300"
+    className="relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] bg-[var(--ui-page)] text-ink"
     style={{ paddingTop: 'env(safe-area-inset-top)' }}
   >
     {/* Background (same Ludo-board pattern as the lobby) */}
@@ -171,7 +172,7 @@ export const SetupShell: React.FC<{
       <div className="mx-auto my-auto w-full max-w-sm flex flex-col gap-3">{children}</div>
     </main>
 
-    <footer className="relative z-20 px-3 pt-2 pb-4">
+    <footer className="relative z-20 px-3 pt-2 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
       <div className="mx-auto w-full max-w-sm">{footer}</div>
     </footer>
 
@@ -186,6 +187,7 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
   children,
 }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
+  useBackHandler(true, onClose);
 
   useEffect(() => {
     closeRef.current?.focus();

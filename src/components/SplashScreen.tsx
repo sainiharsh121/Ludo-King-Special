@@ -56,19 +56,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     } catch {}
     setIsExiting(true);
     soundEngine.playGameStartFanfare();
-
-    // Smooth exit transition
-    setTimeout(() => {
-      onStart();
-    }, 350);
+    onStart();
   };
 
   return (
     <div 
       onClick={handleStartGame}
-      className={`relative w-full h-full select-none overflow-hidden flex flex-col justify-between font-['Nunito',sans-serif] cursor-pointer transition-all duration-300 ${
-        isExiting ? 'scale-105 opacity-0' : 'scale-100 opacity-100'
-      }`}
+      className="relative w-full h-full select-none overflow-hidden flex flex-col justify-between font-['Nunito',sans-serif] cursor-pointer"
       style={{ backgroundColor: 'var(--ui-lobby-bg)' }}
     >
       {/* 1. Authentic Reference Image Wallpaper (Full Screen Cover) */}
@@ -114,7 +108,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       </div>
 
       {/* 3. Top Header Bar (Sound toggle) */}
-      <header className="relative z-20 w-full flex items-center justify-end p-3 sm:p-4">
+      <header className="relative z-20 w-full flex items-center justify-end p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         {/* Controls */}
         <div className="flex items-center gap-2">
           {/* Sound Toggle */}
@@ -138,7 +132,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       <div className="flex-1" />
 
       {/* 4. Bottom Interactive Loading & Launch Dock */}
-      <footer className="relative z-20 w-full p-4 sm:p-6 flex flex-col items-center gap-3">
+      <footer className="relative z-20 w-full p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] flex flex-col items-center gap-3">
         
         {/* Loading Bar & Progress */}
         <div className="w-full max-w-sm flex flex-col items-center gap-1.5">

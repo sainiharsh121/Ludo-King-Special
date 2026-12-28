@@ -260,7 +260,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div
-      className="home-screen relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif] animate-in fade-in duration-500"
+      className="home-screen relative w-full h-full select-none overflow-hidden flex flex-col font-['Nunito',sans-serif]"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <img src="/app_bg.jpg" alt="" draggable={false} className="ui-photo home-pattern" />
