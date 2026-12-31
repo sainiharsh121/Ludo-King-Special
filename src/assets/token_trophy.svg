@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 320" width="768" height="960">
+  <!-- Player color: set the CSS variable (inline SVG) or change this one value -->
+  <style>svg{color:var(--token-color,#ff0000)}</style>
+  <defs>
+    <linearGradient id="trGold" x1="0" x2="1"><stop offset="0" stop-color="#e09a12"/><stop offset=".3" stop-color="#fff0a0"/><stop offset=".55" stop-color="#ffcf33"/><stop offset="1" stop-color="#b86f08"/></linearGradient>
+    <linearGradient id="trShade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient>
+  </defs>
+  <!-- handles -->
+  <g fill="none" stroke-linecap="round"><path d="M62 66H28C18 122 44 158 88 160M194 66H228C238 122 212 158 168 160" stroke="#3b3c36" stroke-width="32"/><path d="M62 66H28C18 122 44 158 88 160M194 66H228C238 122 212 158 168 160" stroke="#ffc928" stroke-width="15"/></g>
+  <!-- stem and base -->
+  <g stroke="#3b3c36" stroke-width="9" stroke-linejoin="round">
+    <path d="M110 190H146C146 220 152 234 168 248H88C104 234 110 220 110 190Z" fill="url(#trGold)"/>
+    <rect x="98" y="198" width="60" height="18" rx="9" fill="url(#trGold)"/>
+    <rect x="60" y="264" width="136" height="46" rx="9" fill="currentColor"/>
+    <rect x="60" y="264" width="136" height="46" rx="9" fill="url(#trShade)"/>
+    <rect x="76" y="244" width="104" height="22" rx="7" fill="url(#trGold)"/>
+    <!-- cup in player color -->
+    <path d="M52 40H204C204 126 184 196 128 202C72 196 52 126 52 40Z" fill="currentColor"/>
+    <path d="M52 40H204C204 126 184 196 128 202C72 196 52 126 52 40Z" fill="url(#trShade)"/>
+    <!-- gold rim -->
+    <rect x="40" y="18" width="176" height="32" rx="16" fill="url(#trGold)"/>
+  </g>
+  <!-- star -->
+  <path d="M128 66 142 97 176 101 151 124 158 158 128 141 98 158 105 124 80 101 114 97Z" fill="#fff" stroke="#3b3c36" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M69 68C71 100 78 126 90 146" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+  <rect x="100" y="280" width="56" height="14" rx="7" fill="#fff" opacity=".9"/>
+</svg>

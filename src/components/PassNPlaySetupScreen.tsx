@@ -30,14 +30,16 @@ interface PassNPlaySetupScreenProps {
   onBuyTheme: (theme: BoardTheme) => BuyThemeResult;
 }
 
-/** Hammer, Top and Ninja read small at the picker size, so they are drawn larger in the token picker. */
-const LARGE_PICKER_TOKENS: TokenId[] = ['hammer', 'top', 'ninja'];
+/** These tokens read small at the picker size, so they are drawn larger in the token picker. */
+const LARGE_PICKER_TOKENS: TokenId[] = ['thermometer', 'trophy', 'hammer', 'top', 'ninja'];
 
 const STORAGE_KEY_SUBMODE = 'ludo_pnp_submode';
 const STORAGE_KEY_TOKEN = 'ludo_pnp_token';
 
 const TOKENS: { id: TokenId; name: string }[] = [
   { id: 'pin', name: 'GPS Pin' },
+  { id: 'thermometer', name: 'Thermometer' },
+  { id: 'trophy', name: 'Trophy' },
   { id: 'disc', name: 'Star Disc' },
   { id: 'hammer', name: 'Thunder Hammer' },
   { id: 'top', name: 'Spinning Top' },
@@ -79,7 +81,7 @@ const TokenOption: React.FC<{
     title={token.name}
     tabIndex={selected ? 0 : -1}
     onClick={() => onSelect(token.id)}
-    className={`relative flex items-center justify-center aspect-square min-w-0 flex-1 max-w-[3.75rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
+    className={`relative flex items-center justify-center aspect-square min-w-12 flex-1 max-w-[3.75rem] rounded-xl border transition duration-150 cursor-pointer active:scale-95 ${FOCUS_RING} ${
       selected
         ? 'border-[var(--ui-arcade-g2)] bg-ink/15 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
         : 'border-ink/15 bg-ink/5 hover:bg-ink/10 hover:border-ink/30'
@@ -229,6 +231,12 @@ export const PassNPlaySetupScreen: React.FC<PassNPlaySetupScreenProps> = ({
   const closeHelp = useCallback(() => setShowHelp(false), []);
   const closeThemes = useCallback(() => setShowThemes(false), []);
 
+  // The token row scrolls sideways on phones: keep the chosen token in view.
+  useEffect(() => {
+    const idx = TOKENS.findIndex(t => t.id === selectedToken);
+    tokenRefs.current[idx]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [selectedToken]);
+
   const selectToken = (id: TokenId) => {
     soundEngine.playButtonClick();
     setSelectedToken(id);
@@ -352,7 +360,7 @@ export const PassNPlaySetupScreen: React.FC<PassNPlaySetupScreenProps> = ({
           <div
             role="radiogroup"
             aria-labelledby="token-heading"
-            className="flex flex-1 items-center justify-center gap-1.5 min-w-0"
+            className="flex flex-1 items-center [justify-content:safe_center] gap-1.5 min-w-0 px-1.5 py-2 -my-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onKeyDown={e => {
               if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); stepToken(1); }
               if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); stepToken(-1); }

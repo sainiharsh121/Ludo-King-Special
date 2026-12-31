@@ -15,7 +15,7 @@ export interface Player {
   name: string;
   color: PlayerColor;
   tokenColorHex?: string; // Custom token color hex or CSS variable from the palette
-  tokenId?: TokenId; // Token skin: 'pin' | 'disc' | 'hammer' | 'top' | 'ninja'
+  tokenId?: TokenId; // Token skin: 'pin' | 'thermometer' | 'trophy' | 'disc' | 'hammer' | 'top' | 'ninja'
   avatar: string;
   pawns: Pawn[];
   hasCaptured: boolean; // Has this player captured at least one opponent?
@@ -88,7 +88,7 @@ export type GameMode = 'PASS_N_PLAY' | 'QUICK_MODE' | 'TEAM_UP' | 'VS_COMPUTER';
 
 export type PassNPlaySubMode = 'CLASSIC' | 'TEAM_UP' | 'QUICK';
 
-export type TokenId = 'pin' | 'disc' | 'hammer' | 'top' | 'ninja';
+export type TokenId = 'pin' | 'thermometer' | 'trophy' | 'disc' | 'hammer' | 'top' | 'ninja';
 
 export type AppScreen = 
   | 'SPLASH' 

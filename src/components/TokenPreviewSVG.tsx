@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { PlayerColor, TokenId } from '../types/ludo';
 
 /**
@@ -272,6 +272,8 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
   // Start the spin at the shared global phase so every ring turns in sync and a re-mounted token
   // (e.g. the hopping clone) continues smoothly instead of restarting from 0 degrees.
   const spinDelayRef = useRef<number>(-(Date.now() % PIN_RING_SPIN_MS));
+  // Gradient ids must be unique per token: many tokens are on the page at once.
+  const gradId = `tok${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const p = COLOR_CONFIG_PALETTE[color];
   const P = LUDO_TOKEN_PALETTE;
 
@@ -293,6 +295,60 @@ export const TokenPreviewSVG: React.FC<TokenPreviewSVGProps> = ({
   );
 
   switch (tokenType) {
+    case 'thermometer':
+      // Same artwork as src/assets/token_thermometer.svg (256 x 320), standing on the ground ring.
+      return (
+        <svg viewBox="0 0 32 40" overflow="visible" className={`${className} filter drop-shadow`}>
+          {groundRing(16, 23.2, 6.6, 2.2)}
+          <g transform="translate(16 27) scale(0.092) translate(-128 -312)">
+            <defs>
+              <linearGradient id={`${gradId}-thGlass`} gradientUnits="userSpaceOnUse" x1="60" x2="196" y1="0" y2="0"><stop offset="0" stopColor="#fff"/><stop offset=".6" stopColor="#f1f6fb"/><stop offset="1" stopColor="#c3d0de"/></linearGradient>
+              <linearGradient id={`${gradId}-thTube`} x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity=".35"/><stop offset=".45" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".25"/></linearGradient>
+              <radialGradient id={`${gradId}-thBulb`} cx=".36" cy=".3" r=".78"><stop offset="0" stopColor="#fff" stopOpacity=".45"/><stop offset=".4" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".34"/></radialGradient>
+            </defs>
+            <g fill={P.CHARCOAL}><rect x="76" y="8" width="104" height="250" rx="52"/><circle cx="128" cy="234" r="78"/></g>
+            <g fill={`url(#${gradId}-thGlass)`}><circle cx="128" cy="234" r="68"/><rect x="86" y="18" width="84" height="200" rx="42"/></g>
+            <rect x="104" y="36" width="48" height="180" rx="24" fill="#cdd8e4"/>
+            <rect x="104" y="74" width="48" height="140" rx="10" fill={activeFill}/>
+            <rect x="104" y="74" width="48" height="140" rx="10" fill={`url(#${gradId}-thTube)`}/>
+            <circle cx="128" cy="234" r="55" fill={activeFill}/>
+            <circle cx="128" cy="234" r="55" fill={`url(#${gradId}-thBulb)`}/>
+            <ellipse cx="128" cy="76" rx="24" ry="7" fill={activeFill}/><ellipse cx="128" cy="76" rx="24" ry="7" fill="#fff" opacity=".45"/>
+            <g stroke={P.CHARCOAL} strokeWidth="7" strokeLinecap="round"><path d="M148 62h18M154 88h12M148 114h18M154 140h12M148 166h18"/></g>
+            <path d="M95 62v92" stroke="#fff" strokeWidth="8" strokeLinecap="round"/>
+            <ellipse cx="106" cy="211" rx="17" ry="11" transform="rotate(-38 106 211)" fill="#fff" opacity=".85"/>
+          </g>
+        </svg>
+      );
+
+    case 'trophy':
+      // Same artwork as src/assets/token_trophy.svg (256 x 320), standing on the ground ring.
+      return (
+        <svg viewBox="0 0 32 40" overflow="visible" className={`${className} filter drop-shadow`}>
+          {groundRing(16, 23.2, 6.6, 2.2)}
+          <g transform="translate(16 27) scale(0.092) translate(-128 -315)">
+            <defs>
+              <linearGradient id={`${gradId}-trGold`} x1="0" x2="1"><stop offset="0" stopColor="#e09a12"/><stop offset=".3" stopColor="#fff0a0"/><stop offset=".55" stopColor="#ffcf33"/><stop offset="1" stopColor="#b86f08"/></linearGradient>
+              <linearGradient id={`${gradId}-trShade`} x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".18"/><stop offset=".25" stopColor="#fff" stopOpacity=".38"/><stop offset=".5" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".36"/></linearGradient>
+            </defs>
+            <g fill="none" strokeLinecap="round"><path d="M62 66H28C18 122 44 158 88 160M194 66H228C238 122 212 158 168 160" stroke={P.CHARCOAL} strokeWidth="32"/><path d="M62 66H28C18 122 44 158 88 160M194 66H228C238 122 212 158 168 160" stroke="#ffc928" strokeWidth="15"/></g>
+            <g stroke={P.CHARCOAL} strokeWidth="9" strokeLinejoin="round">
+              <path d="M110 190H146C146 220 152 234 168 248H88C104 234 110 220 110 190Z" fill={`url(#${gradId}-trGold)`}/>
+              <rect x="98" y="198" width="60" height="18" rx="9" fill={`url(#${gradId}-trGold)`}/>
+              <rect x="60" y="264" width="136" height="46" rx="9" fill={activeFill}/>
+              <rect x="60" y="264" width="136" height="46" rx="9" fill={`url(#${gradId}-trShade)`}/>
+              <rect x="76" y="244" width="104" height="22" rx="7" fill={`url(#${gradId}-trGold)`}/>
+              <path d="M52 40H204C204 126 184 196 128 202C72 196 52 126 52 40Z" fill={activeFill}/>
+              <path d="M52 40H204C204 126 184 196 128 202C72 196 52 126 52 40Z" fill={`url(#${gradId}-trShade)`}/>
+              <rect x="40" y="18" width="176" height="32" rx="16" fill={`url(#${gradId}-trGold)`}/>
+            </g>
+            <path d="M128 66 142 97 176 101 151 124 158 158 128 141 98 158 105 124 80 101 114 97Z" fill="#fff" stroke={P.CHARCOAL} strokeWidth="7" strokeLinejoin="round"/>
+            <path d="M69 68C71 100 78 126 90 146" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" opacity=".7"/>
+            <rect x="100" y="280" width="56" height="14" rx="7" fill="#fff" opacity=".9"/>
+          </g>
+        </svg>
+      );
+
     case 'disc':
       return (
         <svg viewBox="0 0 34 34" overflow="visible" className={`${className} filter drop-shadow`}>

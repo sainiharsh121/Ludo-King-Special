@@ -27,6 +27,8 @@ export const SNAKE_STORAGE_KEYS = {
 
 export const SNAKE_TOKENS: { id: TokenId; name: string }[] = [
   { id: 'pin', name: 'GPS Pin' },
+  { id: 'thermometer', name: 'Thermometer' },
+  { id: 'trophy', name: 'Trophy' },
   { id: 'disc', name: 'Star Disc' },
   { id: 'hammer', name: 'Thunder Hammer' },
   { id: 'top', name: 'Spinning Top' },

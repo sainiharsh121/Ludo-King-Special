@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { calculateMoveOutcome } from '../src/utils/gameRulesEngine';
+import { SNAKE_TOKENS } from '../src/utils/snakeSetup';
 import { GameRules, Player, Pawn, TokenId } from '../src/types/ludo';
 import { NINE_TOKEN_COLORS, normalizeTokenHex } from '../src/components/TokenPreviewSVG';
 
@@ -124,12 +126,21 @@ for (let i = 0; i < 20; i++) {
 console.log('✅ PASS: Dice click randomizes strictly unique colors across players');
 
 // 6. Token skins propagation
-const supportedSkins: TokenId[] = ['pin', 'disc', 'hammer', 'top', 'ninja'];
+const supportedSkins: TokenId[] = ['pin', 'thermometer', 'trophy', 'disc', 'hammer', 'top', 'ninja'];
 for (const skin of supportedSkins) {
   const player = createPlayer('BLUE', skin);
   assert.strictEqual(player.tokenId, skin, `Player properly carries token skin: ${skin}`);
 }
-console.log('✅ PASS: All 5 token skins (pin, disc, hammer, top, ninja) assignable to player');
+console.log('✅ PASS: All 7 token skins assignable to player');
+
+// 7. Thermometer and trophy sit at positions 2 and 3 of the token list, and a saved choice survives a reload
+assert.deepStrictEqual(SNAKE_TOKENS.map(t => t.id), supportedSkins, 'Snakes & Ladders lists every skin in order');
+const pnpSource = readFileSync('src/components/PassNPlaySetupScreen.tsx', 'utf8');
+const pnpList = pnpSource.slice(pnpSource.indexOf('const TOKENS'), pnpSource.indexOf('const MODES'));
+assert.deepStrictEqual([...pnpList.matchAll(/id: '(\w+)'/g)].map(m => m[1]), supportedSkins, 'Pass & Play lists every skin in order');
+const appSource = readFileSync('src/App.tsx', 'utf8');
+assert(appSource.includes(`[${supportedSkins.map(s => `'${s}'`).join(', ')}].includes(saved)`), 'App restores every saved skin');
+console.log('✅ PASS: Thermometer and trophy are listed 2nd and 3rd everywhere');
 
 console.log('🎉 ALL TOKEN SKINS & FROZEN CAPTURE TESTS PASSED WITH 100% SUCCESS!');
 

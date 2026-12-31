@@ -290,7 +290,7 @@ export const App: React.FC = () => {
   const [selectedToken, setSelectedToken] = useState<TokenId>(() => {
     try {
       const saved = localStorage.getItem('ludo_pnp_token') as TokenId | null;
-      if (saved && ['pin', 'disc', 'hammer', 'top', 'ninja'].includes(saved)) {
+      if (saved && ['pin', 'thermometer', 'trophy', 'disc', 'hammer', 'top', 'ninja'].includes(saved)) {
         return saved;
       }
     } catch {}
