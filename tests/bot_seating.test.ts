@@ -37,4 +37,6 @@ check(s31.bots[1] === opposite[s31.bots[0]], '1 player + 2 bots: the bots sit op
 
 const setup = fs.readFileSync(path.resolve(process.cwd(), 'src/components/PassNPlayClassicSetupScreen.tsx'), 'utf8');
 check(setup.includes('getBotMatchSeats(playerCount, botCount)') && setup.includes('botCount > 0 ? getBotMatchSeats'), 'the setup screen uses these seats whenever there is a bot (Vs Computer and Pass & Play)');
+const app = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+check(app.includes("allowBots={gameMode !== 'PASS_N_PLAY'}") && setup.includes('allowBots ? savedBotCount : 0') && setup.includes('{allowBots && <div>'), 'Pass & Play Classic has no computer players, even when a count is remembered from Vs Computer');
 check(setup.includes('getBotName(idx - humanCount, botCount)') && setup.includes('readOnly={isBot}'), 'bot names are automatic and not editable');

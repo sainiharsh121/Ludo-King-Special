@@ -1641,6 +1641,7 @@ export const App: React.FC = () => {
           onBack={() => setCurrentScreen(gameMode === 'VS_COMPUTER' ? 'HOME' : 'PASS_N_PLAY_SETUP')}
           onStartGame={(newPlayers, newRules) => handleStartPassNPlayMatch(newPlayers, newRules, gameMode)}
           minBots={gameMode === 'VS_COMPUTER' ? 1 : 0}
+          allowBots={gameMode !== 'PASS_N_PLAY'}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
           selectedToken={selectedToken}
@@ -1661,23 +1662,6 @@ export const App: React.FC = () => {
         /* ==================== 2. PASS & PLAY GAME ARENA (Reference Image Board) ==================== */
         <div className="w-full h-full ludo-king-match-bg game-safe text-ui-100 flex flex-col justify-between p-1.5 sm:p-2.5 select-none overflow-y-auto">
           
-          {/* Top In-Game Header (not shown in Team Up) */}
-          {gameMode !== 'TEAM_UP' && (
-            <header className="w-full flex items-center justify-center px-2.5 py-2 rounded-2xl bg-ui-900/80 border border-ui-700/60 shadow-lg backdrop-blur-md">
-              <div className="flex items-center gap-2">
-                <img src="/ludo_logo.svg" alt="Ludo" className="w-5 h-5 rounded-md shadow drop-shadow-sm" />
-                <span className="text-xs sm:text-sm font-black tracking-wide text-ink flex items-center gap-1.5">
-                  LUDO
-                  {rules.oneTokenOut && (
-                    <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 light:text-emerald-800 font-bold border border-emerald-400/30">
-                      1 Token Out
-                    </span>
-                  )}
-                </span>
-              </div>
-            </header>
-          )}
-
           {/* Central Game Arena Matching Reference Image */}
           <main className="w-full flex-1 flex flex-col justify-center my-1 sm:my-1.5">
             

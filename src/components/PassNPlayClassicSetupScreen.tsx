@@ -20,6 +20,8 @@ interface PassNPlayClassicSetupScreenProps {
   boardTheme?: BoardTheme;
   /** Vs Computer: at least this many seats are always computer-controlled (0 = normal Pass & Play) */
   minBots?: number;
+  /** False in Pass & Play Classic: that match against the computer is the Vs Computer mode. */
+  allowBots?: boolean;
 }
 
 // Storage keys for persisting user choices across reloads
@@ -37,6 +39,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
   selectedToken = 'pin',
   boardTheme = 'classic',
   minBots = 0,
+  allowBots = true,
 }) => {
   // Player Count: Maximum 4 players (only 2P, 3P, 4P supported; 5P & 6P strictly removed)
   const [playerCount, setPlayerCount] = useState<number>(() => {
@@ -94,8 +97,8 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     };
   });
 
-  // AI Computer Bots Count (0 up to playerCount - 1)
-  const [botCount, setBotCount] = useState<number>(() => {
+  // AI Computer Bots Count (0 up to playerCount - 1), remembered for the modes that have computer players
+  const [savedBotCount, setBotCount] = useState<number>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_CLASSIC_BOTS);
       if (saved) return parseInt(saved, 10);
@@ -103,10 +106,12 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
     return 0;
   });
 
+  const botCount = allowBots ? savedBotCount : 0;
+
   // Vs Computer always has at least `minBots` computer players
   useEffect(() => {
-    if (minBots > 0 && botCount < minBots) setBotCount(minBots);
-  }, [minBots, botCount]);
+    if (minBots > 0 && savedBotCount < minBots) setBotCount(minBots);
+  }, [minBots, savedBotCount]);
 
   const [rollingDiceIndex, setRollingDiceIndex] = useState<number | null>(null);
 
@@ -116,17 +121,17 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
       localStorage.setItem(STORAGE_KEY_CLASSIC_COUNT, playerCount.toString());
       localStorage.setItem(STORAGE_KEY_CLASSIC_HEXES, JSON.stringify(selectedHexes));
       localStorage.setItem(STORAGE_KEY_CLASSIC_NAMES, JSON.stringify({ ...playerNames, p1: seatNameForSave(playerNames.p1 ?? '') }));
-      localStorage.setItem(STORAGE_KEY_CLASSIC_BOTS, botCount.toString());
+      localStorage.setItem(STORAGE_KEY_CLASSIC_BOTS, savedBotCount.toString());
       localStorage.setItem(STORAGE_KEY_CLASSIC_ACTIVE_SLOT, activePlayerSlot.toString());
     } catch { }
-  }, [playerCount, selectedHexes, playerNames, botCount, activePlayerSlot]);
+  }, [playerCount, selectedHexes, playerNames, savedBotCount, activePlayerSlot]);
 
   // Adjust selected colors when player count changes
   const handleSelectPlayerCount = (count: number) => {
     soundEngine.playButtonClick();
     setPlayerCount(count);
 
-    if (botCount >= count) {
+    if (savedBotCount >= count) {
       setBotCount(count - 1);
     }
     if (activePlayerSlot >= count) {
@@ -335,7 +340,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
         </div>
       }
     >
-      {/* ---- Match: number of players + computer seats ---- */}
+      {/* ---- Match: number of players + computer seats (where allowed) ---- */}
       <GlassPanel className="p-3 flex flex-col gap-3">
         <div>
           <SectionHeader id="count-heading" title="Players" hint="How many are playing?" />
@@ -348,7 +353,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
           />
         </div>
 
-        <div>
+        {allowBots && <div>
           <SectionHeader
             id="bots-heading"
             title="Computer players"
@@ -361,7 +366,7 @@ export const PassNPlayClassicSetupScreen: React.FC<PassNPlayClassicSetupScreenPr
             value={Math.max(botCount, minBots)}
             onChange={n => { soundEngine.playButtonClick(); handleSelectBots(n); }}
           />
-        </div>
+        </div>}
       </GlassPanel>
 
       {/* ---- Token colours ---- */}
