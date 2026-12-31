@@ -7,7 +7,7 @@ const store = new Map<string, string>();
   setItem: (k: string, v: string) => void store.set(k, String(v)),
   removeItem: (k: string) => void store.delete(k),
 };
-const { SPIN_SEGMENTS, pickSegment, prizeOf, prizeLabel, spinOnce, isSpinReady, nextSpinAt, todaysPrizeLabel, timeUntil, landingRotation, SPIN_STORAGE_KEY } = await import('../src/utils/dailySpin');
+const { SPIN_SEGMENTS, pickSegment, prizeOf, prizeLabel, spinOnce, isSpinReady, nextSpinAt, todaysPrizeLabel, timeUntil, landingRotation, spinProgress, tickTimes, SPIN_STORAGE_KEY } = await import('../src/utils/dailySpin');
 const { unlockedAvatars, lockedAvatars, unlockAvatar } = await import('../src/utils/avatarShop');
 const { addOwnerXp, loadStats, OWNER_KEY } = await import('../src/utils/playerStats');
 const { ADMIN_PROFILE_STORAGE_KEY, PROFILE_AVATARS } = await import('../src/utils/customSettings');
@@ -64,6 +64,16 @@ for (let i = 0; i < 8; i++) {
   }
 }
 check(true, 'the pointer always ends inside the winning slice, after at least 5 turns');
+
+// ---- how the wheel turns ----
+{
+  const speed = Array.from({ length: 100 }, (_, i) => spinProgress((i + 1) / 100) - spinProgress(i / 100));
+  const top = speed.indexOf(Math.max(...speed));
+  check(spinProgress(0) === 0 && spinProgress(1) === 1 && speed.every(v => v > 0), 'the wheel only turns forward, from start to end');
+  check(top > 0 && top <= 12 && speed.slice(top + 1).every((v, i) => v < speed[top + i] + 1e-9), 'it speeds up briefly, then slows down all the way');
+  const ticks = tickTimes(10, 1900);
+  check(ticks.length === 42 && ticks.every((t, i) => t > 0 && t < 1 && (i === 0 || t > ticks[i - 1])), 'one tick for each slice line that passes the pointer');
+}
 
 // ---- XP for the owner ----
 store.clear();

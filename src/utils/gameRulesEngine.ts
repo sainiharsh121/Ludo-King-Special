@@ -127,6 +127,24 @@ export function canPawnMove(
   return true;
 }
 
+/**
+ * Turn-ends a token stays frozen after landing on a Freeze Star. The owner's current turn (with any bonus rolls)
+ * still has to end, so it counts too: the token then misses the owner's whole next turn. When a finished teammate
+ * moved the token, the owner's current turn is not running and only the next one counts.
+ */
+export function frozenTurnsOnLanding(ownersTurn: boolean): number {
+  return ownersTurn ? 2 : 1;
+}
+
+/** One turn of the owner has ended: frozen tokens count down and thaw at 0. */
+export function thawAfterTurn(pawns: Pawn[]): Pawn[] {
+  return pawns.map(pw => {
+    if (!pw.isFrozen || pw.frozenTurnsLeft === undefined) return pw;
+    const remaining = pw.frozenTurnsLeft - 1;
+    return remaining <= 0 ? { ...pw, isFrozen: false, frozenTurnsLeft: 0 } : { ...pw, frozenTurnsLeft: remaining };
+  });
+}
+
 // Return list of all legal movable pawns for current player
 export function getLegalPawns(
   player: Player,

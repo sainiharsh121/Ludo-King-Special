@@ -106,6 +106,39 @@ export function timeUntil(target: Date, now: Date): string {
   return h > 0 ? `${h}h ${m}m ${seconds}` : `${m}m ${seconds}`;
 }
 
+const PUSH = 0.1; // part of the spin in which the wheel is pushed up to full speed
+const DRAG = 1.7; // how the speed fades after the push: higher = a longer slow finish
+const PUSH_AREA = PUSH / 2;
+const COAST_AREA = (1 - PUSH) / (DRAG + 1);
+
+/** How far the wheel has turned (0..1) at time t (0..1): a short push, then it slows down evenly to a stop. */
+export function spinProgress(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const area = t < PUSH
+    ? (t * t) / (2 * PUSH)
+    : PUSH_AREA + COAST_AREA * (1 - ((1 - t) / (1 - PUSH)) ** (DRAG + 1));
+  return area / (PUSH_AREA + COAST_AREA);
+}
+
+/** Times (0..1) at which a line between two slices passes the pointer, so each tick matches what is seen. */
+export function tickTimes(from: number, to: number): number[] {
+  const times: number[] = [];
+  const first = Math.floor((from - SLICE_DEG / 2) / SLICE_DEG) + 1;
+  for (let k = first; k * SLICE_DEG + SLICE_DEG / 2 < to; k++) {
+    const goal = (k * SLICE_DEG + SLICE_DEG / 2 - from) / (to - from);
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (spinProgress(mid) < goal) lo = mid;
+      else hi = mid;
+    }
+    times.push(hi);
+  }
+  return times;
+}
+
 /** New wheel rotation (degrees) that turns at least 5 times and stops with `index` under the top pointer. */
 export function landingRotation(from: number, index: number, random: Random = Math.random): number {
   const jitter = (random() - 0.5) * SLICE_DEG * 0.7; // never right on a line between two slices

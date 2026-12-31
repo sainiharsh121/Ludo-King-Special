@@ -3,12 +3,13 @@ import { Player, Pawn, PlayerColor, Coordinate, TurnPhase, BoardTheme, TokenId, 
 import { 
   getPawnCoordinate, 
   GLOBAL_TRACK,
+  BASE_SOCKETS,
 } from '../utils/boardCoordinates';
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap, Crown, Lock, Unlock } from 'lucide-react';
 import { TokenPreviewSVG, getCanonicalFamily, getTokenBoardLiftPx } from './TokenPreviewSVG';
 import { FrozenIce } from './FrozenIce';
 import { SmoothToken } from './SmoothToken';
-import { MotionKind, getUnlockMs } from '../utils/tokenMotion';
+import { MotionKind, MotionPoint, getUnlockMs } from '../utils/tokenMotion';
 
 interface LudoBoardProps {
   players: Player[];
@@ -30,6 +31,8 @@ interface LudoBoardProps {
     rewindPath?: Coordinate[];
   } | null;
   onPawnClick: (pawnId: number) => void;
+  /** The flying token's current move has really finished on screen. */
+  onPawnArrive?: () => void;
   theme?: BoardTheme;
   freezeStarIndices?: number[];
   jumpIconIndex?: number | null;
@@ -56,6 +59,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
   friendlyKillPawnIds = [],
   animatingPawn,
   onPawnClick,
+  onPawnArrive,
   freezeStarIndices = [],
   jumpIconIndex = null,
   jumpIconIndices = [],
@@ -216,6 +220,25 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
 
   const getQuadrantConfig = (color: PlayerColor) => quadrantConfigs[color];
 
+  // The yard sockets are laid out by CSS, not on the 15x15 grid, so a token flying to or from its yard uses the
+  // measured place of its socket. Aiming at the grid estimate made it stop beside the socket and then jump into it.
+  const tokenLayer = useRef<HTMLDivElement>(null);
+  const sockets = useRef<Record<string, HTMLDivElement | null>>({});
+  const toPoint = (color: PlayerColor, pawnId: number, coord: Coordinate): MotionPoint => {
+    const grid = { x: ((coord.col + 0.5) / 15) * 100, y: ((coord.row + 0.5) / 15) * 100 };
+    const socket = sockets.current[`${color}-${pawnId}`];
+    if (coord !== BASE_SOCKETS[color][pawnId] || !socket || !tokenLayer.current) return grid;
+    const layer = tokenLayer.current.getBoundingClientRect();
+    const box = socket.getBoundingClientRect();
+    if (!layer.width || !layer.height) return grid;
+    // the flying token hangs a little differently from its point than the resting one does from its socket
+    const hang = window.matchMedia('(min-width: 640px)').matches ? 0.38 : 1.36;
+    return {
+      x: ((box.left + box.width / 2 - layer.left) / layer.width) * 100,
+      y: ((box.top + box.height / 2 + hang - layer.top) / layer.height) * 100,
+    };
+  };
+
   // Faint sparkle under the token each time it lands on a cell of the common track (not yard, home column or rewind).
   const [sparkles, setSparkles] = useState<{ id: number; row: number; col: number; delayMs: number }[]>([]);
   const sparkleId = useRef(0);
@@ -286,6 +309,9 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
     return (
       <div
         key={idx}
+        ref={node => {
+          sockets.current[`${color}-${idx}`] = node;
+        }}
         onClick={e => {
           if (isLegal) {
             e.stopPropagation();
@@ -949,7 +975,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
           The inset equals the wrapper padding (p-1 / sm:p-1.5) + the 3px board border, so the percentage
           coordinates still line up exactly with the 15x15 grid cells underneath. */}
       <div className="absolute inset-[7px] sm:inset-[9px] z-30 pointer-events-none">
-        <div className="absolute inset-0 pointer-events-none">
+        <div ref={tokenLayer} className="absolute inset-0 pointer-events-none">
           {Object.entries(pawnsByCell).map(([cellKey, items]) => {
             const hasStack = items.length >= 2;
             return items.map((item, itemIdx) => {
@@ -1020,6 +1046,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
           {animatingPawn && (() => {
             const animHex = getQuadrantConfig(animatingPawn.color).seatColor;
             const animPlayer = players.find(p => p.color === animatingPawn.color);
+            const target = toPoint(animatingPawn.color, animatingPawn.pawnId, animatingPawn.coord);
             const kind: MotionKind = animatingPawn.isRewinding
               ? 'rewind'
               : animatingPawn.isUnlocking
@@ -1031,13 +1058,14 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
             return (
               <SmoothToken
                 key={`${animatingPawn.color}-${animatingPawn.pawnId}`}
-                x={((animatingPawn.coord.col + 0.5) / 15) * 100}
-                y={((animatingPawn.coord.row + 0.5) / 15) * 100}
+                x={target.x}
+                y={target.y}
                 kind={kind}
                 durationMs={durationMs}
-                path={animatingPawn.rewindPath?.map(c => ({ x: ((c.col + 0.5) / 15) * 100, y: ((c.row + 0.5) / 15) * 100 }))}
+                path={animatingPawn.rewindPath?.map(c => toPoint(animatingPawn.color, animatingPawn.pawnId, c))}
                 arcPx={11}
                 zIndex={60}
+                onArrive={onPawnArrive}
               >
                 <div
                   className="absolute left-0 top-0"

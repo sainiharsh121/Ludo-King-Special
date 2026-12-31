@@ -52,7 +52,7 @@ type Tab = 'settings' | 'rules' | 'snake';
 /** `short` is shown on narrow phones so every tab fits on one line. */
 const TABS: { id: Tab; label: string; short: string }[] = [
   { id: 'settings', label: 'General', short: 'General' },
-  { id: 'rules', label: 'Ludo Rules', short: 'Ludo Rules' },
+  { id: 'rules', label: 'Pass & Play Rules', short: 'Pass & Play Rules' },
   { id: 'snake', label: 'Snake & Ladder Rules', short: 'Snake & Ladder' },
 ];
 
@@ -192,7 +192,7 @@ function Segmented<T extends string | number>({
   );
 }
 
-/** - [ n ] + counter for how many powers sit on the track (0..10). */
+/** - [ n ] + counter for how many powers sit on the track (0..6). */
 const CountStepper: React.FC<{
   value: number;
   disabled?: boolean;

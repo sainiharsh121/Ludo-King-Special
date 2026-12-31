@@ -67,7 +67,7 @@ const clampCount = (value: unknown, fallback: number): number => {
 const UNLOCK_RULES: PawnUnlockRule[] = ['SIX', 'ONE_OR_SIX', 'FIVE', 'ONE'];
 const SAFE_MODES: SafeZoneMode[] = ['standard', 'exits_only', 'none'];
 
-/** Keep stored / edited rules valid: counts 0..10, known unlock rule, legacy openOnSixOnly in sync. */
+/** Keep stored / edited rules valid: counts 0..6, known unlock rule, legacy openOnSixOnly in sync. */
 export function normalizeCustomRules(raw: Partial<GameRules>): Partial<GameRules> {
   const out: Partial<GameRules> = { ...raw };
   if (out.pawnUnlock !== undefined) {
