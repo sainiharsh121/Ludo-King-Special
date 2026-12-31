@@ -6,14 +6,15 @@ import { getUnlockRolls } from './gameRulesEngine';
  * In priority order:
  *
  *  1. Third six in a row: never forced, and in Ludo (`blockThirdSix`) it cannot come at all.
- *  2. Finish: once the winning token is in its finish row, the exact number it needs stays away for
- *     the first rolls and then comes for certain on the 3rd, 4th or 5th one (picked at random).
+ *  2. Finish: once the winning token can reach home with one roll, the exact number it needs stays away
+ *     for the first 2 rolls and then comes for certain on the 3rd, 4th or 5th one (picked at random).
  *  3. Opening: a player with every token waiting gets the opening number by their 2nd or 3rd roll.
- *  4. Six: after 2 rolls without a six, one comes for certain on the 3rd or 4th roll.
+ *  4. Six: one comes for certain by the 5th or 6th roll in Ludo, by the 3rd or 4th in Snakes & Ladders.
  *
  * Everything else is a plain fair die, including the roll right after a six (a double six is 1/6).
  */
-export const SIX_TARGET = [3, 4] as const;
+export const SIX_TARGET = [5, 6] as const;
+export const SNAKE_SIX_TARGET = [3, 4] as const;
 export const OPENING_TARGET = [2, 3] as const;
 export const FINISH_TARGET = [3, 5] as const;
 
@@ -46,9 +47,11 @@ export interface RollContext {
   sixesInRow: number;
   /** Ludo: a third six in a row can never come. */
   blockThirdSix: boolean;
+  /** The six guarantee: the roll on which a six is certain is picked from this range. */
+  sixTarget: readonly [number, number];
   /** The number that opens a token when every token is still waiting, otherwise null. */
   openingRoll: number | null;
-  /** The number that wins from the finish row, otherwise null. */
+  /** The number that wins the game with this roll, otherwise null. */
   finishRoll: number | null;
   /** True when a six would be wasted (only the finishing token is left), so none is forced. */
   pauseSix: boolean;
@@ -71,7 +74,7 @@ export function rollBalancedDie(memory: DiceMemory, ctx: RollContext, rng: DiceR
   const thirdSix = ctx.sixesInRow >= 2;
   const canForce = (face: number): boolean => !(face === 6 && thirdSix);
 
-  const six = tick(memory.six, ctx.seatId, SIX_TARGET, rng);
+  const six = tick(memory.six, ctx.seatId, ctx.sixTarget, rng);
 
   let opening: Countdown | null = null;
   if (openingRoll !== null) opening = tick(memory.opening, owner, OPENING_TARGET, rng);
@@ -86,7 +89,7 @@ export function rollBalancedDie(memory: DiceMemory, ctx: RollContext, rng: DiceR
     roll = finishRoll;
   } else if (openingRoll !== null && isDue(opening) && canForce(openingRoll)) {
     roll = openingRoll;
-  } else if (!ctx.pauseSix && isDue(six) && canForce(6)) {
+  } else if (!ctx.pauseSix && finishRoll !== 6 && isDue(six) && canForce(6)) {
     roll = 6;
   } else {
     const faces = [1, 2, 3, 4, 5, 6].filter(
@@ -118,14 +121,16 @@ export function getOpeningRoll(rules: Pick<GameRules, 'openOnSixOnly' | 'pawnUnl
 }
 
 /**
- * The exact roll that brings the player's winning token home, or null when it is not in the finish row.
+ * The exact roll that brings the player's winning token home, or null when one roll cannot do it: from the finish
+ * row (steps 51-55), or with a 6 from step 50, the box before it, unless the home is still locked.
  * Quick Mode is won with one token, so the most advanced one counts; other modes need the last token.
  */
-export function getFinishRowExactRoll(player: Player, mode?: GameMode): number | null {
+export function getFinishRowExactRoll(player: Player, mode?: GameMode, mustCapture = false): number | null {
   const unfinished = unfinishedPawns(player);
   if (mode !== 'QUICK_MODE' && unfinished.length !== 1) return null;
+  const homeOpen = !mustCapture || player.hasCaptured;
   const steps = unfinished
-    .filter(p => p.inHomeCorridor === true && p.step >= 51 && p.step <= 55)
+    .filter(p => (p.inHomeCorridor === true && p.step >= 51 && p.step <= 55) || (homeOpen && p.step === 50))
     .map(p => p.step);
   return steps.length > 0 ? 56 - Math.max(...steps) : null;
 }
@@ -135,16 +140,17 @@ export function rollLudoDie(
   memory: DiceMemory,
   seat: Player,
   owner: Player,
-  rules: Pick<GameRules, 'openOnSixOnly' | 'pawnUnlock'>,
+  rules: Pick<GameRules, 'openOnSixOnly' | 'pawnUnlock'> & Partial<Pick<GameRules, 'mustCaptureToEnterHome'>>,
   mode: GameMode,
   rng: DiceRng
 ): number {
-  const finishRoll = getFinishRowExactRoll(owner, mode);
+  const finishRoll = getFinishRowExactRoll(owner, mode, rules.mustCaptureToEnterHome);
   return rollBalancedDie(memory, {
     seatId: seat.id,
     ownerId: owner.id,
     sixesInRow: seat.consecutiveSixes,
     blockThirdSix: true,
+    sixTarget: SIX_TARGET,
     openingRoll: isLockedOut(owner) ? getOpeningRoll(rules) : null,
     finishRoll,
     pauseSix: finishRoll !== null && unfinishedPawns(owner).length === 1,
@@ -168,6 +174,7 @@ export function rollSnakeDie(
     seatId: `seat-${seat}`,
     sixesInRow: player.sixesInRow,
     blockThirdSix: false,
+    sixTarget: SNAKE_SIX_TARGET,
     openingRoll: player.mustRollOne ? 1 : null,
     finishRoll,
     pauseSix: finishRoll !== null,

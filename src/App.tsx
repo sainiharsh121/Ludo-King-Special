@@ -42,7 +42,9 @@ import {
   createPawns,
   isPlayerFinished,
   getExitablePlayers,
-  removePlayerFromMatch
+  removePlayerFromMatch,
+  frozenTurnsOnLanding,
+  thawAfterTurn,
 } from './utils/gameRulesEngine';
 import { saveCurrentGame } from './utils/savedGamesEngine';
 import { chooseBotPawn } from './utils/botAI';
@@ -426,6 +428,9 @@ export const App: React.FC = () => {
   // Track wall-clock time for periodic relocation cycles (2-3 min random)
   const lastFreezeRelocationRef = useRef<number>(Date.now());
   const lastJumpRelocationRef = useRef<number>(Date.now());
+
+  // Called when the killed token's glide back to its yard has finished on screen
+  const pawnArriveRef = useRef<(() => void) | null>(null);
 
   // Dice balancing counters of this match (rules in utils/kindDice)
   const diceMemoryRef = useRef(createDiceMemory());
@@ -891,7 +896,9 @@ export const App: React.FC = () => {
               inHomeCorridor: isCorridor,
               isHome: finalReachedHome,
               isFrozen: outcome.landedOnFreezeStar ? true : item.isFrozen,
-              frozenTurnsLeft: outcome.landedOnFreezeStar ? 1 : item.frozenTurnsLeft,
+              frozenTurnsLeft: outcome.landedOnFreezeStar
+                ? frozenTurnsOnLanding(controllingPlayer.id === activePlayer.id)
+                : item.frozenTurnsLeft,
             };
           }
           return item;
@@ -978,6 +985,20 @@ export const App: React.FC = () => {
       const rewindStepMs = Math.max(28, Math.min(48, Math.round(900 / Math.max(1, returnPath.length))));
       const rewindTotalMs = rewindStepMs * returnPath.length;
 
+      // The end of the glide on screen decides when the token is home: on a slow phone the glide starts late, and a
+      // bare timer would drop the token before it gets there. The timer is only a fallback.
+      let landed = false;
+      const arrival = new Promise<void>(resolve => {
+        const finish = () => {
+          landed = true;
+          clearTimeout(fallback);
+          pawnArriveRef.current = null;
+          resolve();
+        };
+        const fallback = setTimeout(finish, rewindTotalMs + 1500);
+        pawnArriveRef.current = finish;
+      });
+
       // One continuous glide through every cell (a restart per cell made the token shake and jump back)
       if (returnPath.length > 0) {
         setAnimatingPawn({
@@ -991,14 +1012,15 @@ export const App: React.FC = () => {
         });
       }
 
-      for (let i = 0; i < returnPath.length; i++) {
+      for (let i = 0; i < returnPath.length && !landed; i++) {
         soundEngine.playRewindStep(i, returnPath.length);
         await new Promise(res => setTimeout(res, rewindStepMs));
       }
 
+      await arrival;
+
       // Landed safely back into its dedicated yard base socket
       soundEngine.playPawnUnlock();
-      await new Promise(res => setTimeout(res, rules.pawnSpeedMs || 250));
 
       // Reset captured victim pawn in players state
       updatedPlayers = updatedPlayers.map(p => {
@@ -1103,19 +1125,7 @@ export const App: React.FC = () => {
       // Thaw handling: decrement frozenTurnsLeft for active player's tokens
       const thawedPlayers = updatedPlayers.map(p => {
         if (p.id === activePlayer.id) {
-          const thawedPawns = p.pawns.map(pw => {
-            if (pw.id === pawnId && outcome.landedOnFreezeStar) {
-              return pw; // Just landed this turn, stay frozen for the next round
-            }
-            if (pw.isFrozen && pw.frozenTurnsLeft !== undefined) {
-              const remaining = pw.frozenTurnsLeft - 1;
-              if (remaining <= 0) {
-                return { ...pw, isFrozen: false, frozenTurnsLeft: 0 };
-              }
-              return { ...pw, frozenTurnsLeft: remaining };
-            }
-            return pw;
-          });
+          const thawedPawns = thawAfterTurn(p.pawns);
           return { ...p, pawns: thawedPawns, consecutiveSixes: 0 };
         }
         return p;
@@ -1195,16 +1205,7 @@ export const App: React.FC = () => {
         setPlayers(prev =>
           prev.map(p => {
             if (p.id === activePlayer.id) {
-              const thawedPawns = p.pawns.map(pw => {
-                if (pw.isFrozen && pw.frozenTurnsLeft !== undefined) {
-                  const remaining = pw.frozenTurnsLeft - 1;
-                  if (remaining <= 0) {
-                    return { ...pw, isFrozen: false, frozenTurnsLeft: 0 };
-                  }
-                  return { ...pw, frozenTurnsLeft: remaining };
-                }
-                return pw;
-              });
+              const thawedPawns = thawAfterTurn(p.pawns);
               return { ...p, pawns: thawedPawns, consecutiveSixes: 0 };
             }
             return p;
@@ -1721,6 +1722,7 @@ export const App: React.FC = () => {
               pawnSpeedMs={rules.pawnSpeedMs}
               rules={rules}
               unlockedPlayerColor={homeUnlockAnimation?.color ?? null}
+              onPawnArrive={() => pawnArriveRef.current?.()}
             />
 
             {/* Bottom HUDs: Blue (Bottom-Left) & Yellow (Bottom-Right) */}

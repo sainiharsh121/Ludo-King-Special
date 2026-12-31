@@ -139,7 +139,7 @@ export interface HazardLimits {
   yellow: number; // Yellow Jump Icons (forward only)
 }
 
-export const MAX_HAZARD_COUNT = 10;
+export const MAX_HAZARD_COUNT = 6;
 export const DEFAULT_HAZARD_LIMITS: HazardLimits = { freeze: 4, red: 2, yellow: 2 };
 
 const clampHazardCount = (value: unknown, fallback: number): number => {
@@ -149,7 +149,7 @@ const clampHazardCount = (value: unknown, fallback: number): number => {
 
 /**
  * Effective number of Freeze Stars / Red Jumps / Yellow Jumps for a rule set.
- * A power that is switched off counts as 0; counts are clamped to 0..10.
+ * A power that is switched off counts as 0; counts are clamped to 0..6.
  */
 export function getHazardLimits(rules?: {
   freezeStarsEnabled?: boolean;

@@ -49,11 +49,11 @@ export interface GameRules {
   oneTokenOut?: boolean; // In "Play - One Token Out -": true = 1 token starts on board track, 3 in yard
   freezeStarsEnabled?: boolean; // Rule 1: 2 random freeze stars in 5-minute cycle
   jumpIconEnabled?: boolean; // Rule 2: 1 random jump icon in 7-minute cycle
-  freezeStarCount?: number; // How many Freeze Stars live on the track (0..10, default 4)
+  freezeStarCount?: number; // How many Freeze Stars live on the track (0..6, default 4)
   redJumpEnabled?: boolean; // Red Jump Icons (forward OR backward 1-5) on/off (default on)
-  redJumpCount?: number; // How many Red Jump Icons (0..10, default 2)
+  redJumpCount?: number; // How many Red Jump Icons (0..6, default 2)
   yellowJumpEnabled?: boolean; // Yellow Jump Icons (forward only +1..+5) on/off (default on)
-  yellowJumpCount?: number; // How many Yellow Jump Icons (0..10, default 2)
+  yellowJumpCount?: number; // How many Yellow Jump Icons (0..6, default 2)
   freezeStarCycleMs?: number; // Milliseconds per freeze star relocation cycle (default 300,000 = 5 min)
   jumpIconCycleMs?: number; // Milliseconds per jump icon relocation cycle (default 420,000 = 7 min)
   freezeStarRespawnMinMs?: number; // Minimum ms before used freeze star respawns (default: 180,000 = 3 min)

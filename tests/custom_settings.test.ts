@@ -23,7 +23,7 @@ import {
 
 /**
  * Settings screen: profile / admin / sound, and Custom Rules
- * (pawn unlock roll, 0.75x hop speed, Freeze / Red Jump / Yellow Jump power on-off + count 0..10).
+ * (pawn unlock roll, 0.75x hop speed, Freeze / Red Jump / Yellow Jump power on-off + count 0..6).
  */
 let passed = 0;
 function check(name: string, cond: boolean) {
@@ -71,10 +71,10 @@ check('old saved normal speed 230ms is carried over to 250ms', normalizeCustomRu
 // ---------------- hazard limits ----------------
 check('defaults: 4 freeze, 2 red, 2 yellow', JSON.stringify(getHazardLimits({})) === JSON.stringify({ freeze: 4, red: 2, yellow: 2 }));
 check('disabled power counts as 0', JSON.stringify(getHazardLimits({ freezeStarsEnabled: false, redJumpEnabled: false })) === JSON.stringify({ freeze: 0, red: 0, yellow: 2 }));
-check('counts are clamped to 0..10', JSON.stringify(getHazardLimits({ freezeStarCount: 99, redJumpCount: -3, yellowJumpCount: 7 })) === JSON.stringify({ freeze: 10, red: 0, yellow: 7 }));
+check('counts are clamped to 0..6', JSON.stringify(getHazardLimits({ freezeStarCount: 99, redJumpCount: -3, yellowJumpCount: 5 })) === JSON.stringify({ freeze: 6, red: 0, yellow: 5 }));
 check('legacy jumpIconEnabled=false switches both jump kinds off', getHazardLimits({ jumpIconEnabled: false }).red === 0 && getHazardLimits({ jumpIconEnabled: false }).yellow === 0);
 
-for (const limits of [{ freeze: 10, red: 10, yellow: 10 }, { freeze: 0, red: 0, yellow: 0 }, { freeze: 3, red: 1, yellow: 6 }, { freeze: 0, red: 5, yellow: 0 }]) {
+for (const limits of [{ freeze: 6, red: 6, yellow: 6 }, { freeze: 0, red: 0, yellow: 0 }, { freeze: 3, red: 1, yellow: 6 }, { freeze: 0, red: 5, yellow: 0 }]) {
   const h = generateInitialHazards(limits);
   const all = [...h.freezeStarIndices, ...h.jumpIconIndices];
   check(
@@ -135,14 +135,14 @@ check('first icon in the list is no longer automatically red once a dual list is
 
 // ---------------- saved custom rules ----------------
 check('nothing saved -> null (match setup defaults apply)', loadCustomRules() === null);
-saveCustomRules({ ...DEFAULT_CUSTOM_RULES, pawnUnlock: 'FIVE', pawnSpeedMs: 333, freezeStarsEnabled: false, redJumpCount: 10, yellowJumpCount: 0 });
+saveCustomRules({ ...DEFAULT_CUSTOM_RULES, pawnUnlock: 'FIVE', pawnSpeedMs: 333, freezeStarsEnabled: false, redJumpCount: 6, yellowJumpCount: 0 });
 const loaded = loadCustomRules()!;
-check('custom rules survive a reload', loaded.pawnUnlock === 'FIVE' && loaded.pawnSpeedMs === 333 && loaded.freezeStarsEnabled === false && loaded.redJumpCount === 10 && loaded.yellowJumpCount === 0);
+check('custom rules survive a reload', loaded.pawnUnlock === 'FIVE' && loaded.pawnSpeedMs === 333 && loaded.freezeStarsEnabled === false && loaded.redJumpCount === 6 && loaded.yellowJumpCount === 0);
 check('legacy openOnSixOnly flag is kept in sync', loaded.openOnSixOnly === false && normalizeCustomRules({ pawnUnlock: 'SIX' }).openOnSixOnly === true);
 const merged = applyCustomRules({ ...base, pawnUnlock: 'SIX', pawnSpeedMs: 250, bonusOnCapture: true, friendlyKill: true }, loaded);
 check('saved rules override the setup defaults but keep unrelated rules', merged.pawnUnlock === 'FIVE' && merged.pawnSpeedMs === 333 && merged.friendlyKill === true && merged.bonusOnCapture === true);
 check('no saved rules -> setup rules are untouched', applyCustomRules(base, null) === base);
-check('counts above 10 / below 0 are clamped when saved', normalizeCustomRules({ freezeStarCount: 50, redJumpCount: -4 }).freezeStarCount === 10 && normalizeCustomRules({ redJumpCount: -4 }).redJumpCount === 0);
+check('counts above 6 / below 0 are clamped when saved', normalizeCustomRules({ freezeStarCount: 50, redJumpCount: -4 }).freezeStarCount === 6 && normalizeCustomRules({ redJumpCount: -4 }).redJumpCount === 0);
 clearCustomRules();
 check('Reset to Classic clears the saved rules', loadCustomRules() === null);
 
@@ -165,8 +165,8 @@ check('Settings tab: profile picture + change photo + admin name + sound', /Prof
 check('no ADMIN badge and no "owner of this phone" text next to the player name', !/>\s*ADMIN\s*</.test(modal) && !/owner of this phone/i.test(modal) && !/The owner/.test(modal));
 check('settings sheet has a close button (from the bottom sheet title)', /<BottomSheet/.test(modal) && /title="Settings"/.test(modal));
 check('Custom Rules: unlock / hop speed options come from the shared lists', /UNLOCK_OPTIONS\.map/.test(modal) && /HOP_SPEED_OPTIONS\.map/.test(modal));
-check('Custom Rules: freeze, red jump and yellow jump each have on/off and a 0..10 stepper', (modal.match(/<CountStepper/g) || []).length === 3 && (modal.match(/<OnOffButton/g) || []).length === 3);
-check('stepper stops at 0 and at 10', /value <= 0/.test(modal) && /value >= MAX_HAZARD_COUNT/.test(modal));
+check('Custom Rules: freeze, red jump and yellow jump each have on/off and a 0..6 stepper', (modal.match(/<CountStepper/g) || []).length === 3 && (modal.match(/<OnOffButton/g) || []).length === 3);
+check('stepper stops at 0 and at 6', /value <= 0/.test(modal) && /value >= MAX_HAZARD_COUNT/.test(modal));
 check('App starts every match with the saved custom rules and sized hazards', /applyCustomRules\(newRules, loadCustomRules\(\)\)/.test(app) && /generateInitialHazards\(getHazardLimits\(matchRules\)\)/.test(app));
 check('App passes the red-jump list to the board and the move engine', /dualJumpIndices=\{dualJumpIndices\}/.test(app) && /jumpIconIndices,\s*dualJumpIndices\s*\)/.test(app));
 check('board colours a jump icon red only when it is in the dual list', /dualJumpIndices\.includes\(trackIdx\)/.test(board));

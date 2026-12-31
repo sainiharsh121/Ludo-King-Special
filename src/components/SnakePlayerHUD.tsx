@@ -44,7 +44,8 @@ export const SnakePlayerHUD: React.FC<SnakePlayerHUDProps> = ({
       {/* player name + where they are */}
       <div className={`flex flex-col max-w-full mb-0.5 px-1 ${isRight ? 'items-end text-right' : 'items-start text-left'}`}>
         <span className="max-w-[8.5rem] truncate text-[12px] font-black leading-tight text-ink drop-shadow-[0_1px_2px_var(--ui-text-shade)]">{name}</span>
-        <span className="flex items-center gap-1 text-[9px] font-bold leading-tight text-ink/70">
+        {/* fixed height: the line is empty most of the time, and a growing card would push the board around */}
+        <span className="flex h-3 items-center gap-1 text-[9px] font-bold leading-none text-ink/70">
           {frozen && <Snowflake className="w-2.5 h-2.5 text-sky-300 light:text-sky-700" aria-label="Frozen" />}
           {status}
         </span>

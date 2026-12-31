@@ -67,10 +67,10 @@ console.log('--- SIX GUARANTEE + DOUBLE SIX (normal play) ---');
     maxRow.value = Math.max(maxRow.value, seat.consecutiveSixes);
     prev = roll;
   }
-  assert(same(gaps, [1, 2, 3, 4]), 'a six always comes by the 4th roll, and not always on the same one');
+  assert(same(gaps, [1, 2, 3, 4, 5, 6]), 'a six always comes by the 6th roll, and not always on the same one');
   assert(near(doubles / afterSix, 1 / 6), `a six right after a six is a plain 1/6 (${pct(doubles / afterSix)})`);
   assert(maxRow.value === 2, 'never three sixes in a row');
-  assert(sixes / N > 0.32 && sixes / N < 0.38, `sixes are about 35% of rolls (${pct(sixes / N)})`);
+  assert(sixes / N > 0.22 && sixes / N < 0.28, `sixes are about 25% of rolls (${pct(sixes / N)})`);
 }
 
 console.log('--- OPENING THE FIRST TOKEN ---');
@@ -119,6 +119,14 @@ for (let step = 51; step <= 55; step++) {
   const shares = [3, 4, 5].map(n => waits.filter(w => w === n).length / waits.length);
   assert(same(waits, [3, 4, 5]) && shares.every(s => Math.abs(s - 1 / 3) < 0.03), `step ${step}: the winning ${56 - step} comes on roll 3, 4 or 5, equally often`);
 }
+{
+  // One box before the finish row a 6 goes straight home, so it is a winning number too
+  const waits = finishAfter(mk([56, 56, 56, 50]), 'PASS_N_PLAY');
+  assert(same(waits, [3, 4, 5]), 'step 50: the winning 6 comes on roll 3, 4 or 5, never earlier');
+  assert(same(finishAfter({ ...mk([-1, 10, 50, -1]), hasCaptured: true }, 'QUICK_MODE'), [3, 4, 5]), 'Quick Mode, step 50: the six guarantee cannot bring the winning 6 early');
+  assert(getFinishRowExactRoll(mk([-1, 10, 50, -1]), 'QUICK_MODE', true) === null, 'home still locked (no capture yet): step 50 is not a finish');
+  assert(getFinishRowExactRoll({ ...mk([-1, 10, 50, -1]), hasCaptured: true }, 'QUICK_MODE', true) === 6, 'home unlocked: step 50 needs a 6');
+}
 assert(same(finishAfter(mk([-1, 10, 52, -1], [false, false, true, false]), 'QUICK_MODE'), [3, 4, 5]), 'Quick Mode: the winning number comes on roll 3, 4 or 5');
 {
   const owner = mk([56, 56, 56, 53], last, 'owner');
@@ -128,7 +136,7 @@ assert(same(finishAfter(mk([-1, 10, 52, -1], [false, false, true, false]), 'QUIC
 
 console.log('--- PRIORITIES ---');
 {
-  const ctx: RollContext = { seatId: 's', sixesInRow: 2, blockThirdSix: false, openingRoll: null, finishRoll: 6, pauseSix: true };
+  const ctx: RollContext = { seatId: 's', sixesInRow: 2, blockThirdSix: false, sixTarget: [3, 4], openingRoll: null, finishRoll: 6, pauseSix: true };
   const memory = createDiceMemory();
   memory.finish.s = { rolls: 9, target: 3 };
   const rolls = Array.from({ length: 500 }, () => rollBalancedDie(memory, ctx, rng));

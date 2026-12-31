@@ -13,6 +13,8 @@ import {
   SPIN_SEGMENTS,
   SpinPrize,
   spinOnce,
+  spinProgress,
+  tickTimes,
   timeUntil,
   todaysPrizeLabel,
 } from '../utils/dailySpin';
@@ -29,8 +31,8 @@ interface SpinWheelModalProps {
   onSpinEnd: () => void;
 }
 
-const SPIN_MS = 4200;
-const TICKS = 24;
+const SPIN_MS = 5200;
+const SPIN_FRAMES = 80;
 
 const SLICE_FILL = [
   'var(--ui-arcade-g4)',
@@ -51,13 +53,23 @@ const SLICE_PATH = `M150 150 L${point(-SLICE_DEG / 2, 138)} A138 138 0 0 1 ${poi
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
+interface WheelProps {
+  rotation: number;
+  avatarOpen: boolean;
+  wheelRef: React.Ref<SVGSVGElement>;
+  pointerRef: React.Ref<SVGSVGElement>;
+}
+
 /** The wheel itself; slice 0 is at the top when rotation is 0. */
-const Wheel: React.FC<{ rotation: number; ms: number; avatarOpen: boolean }> = ({ rotation, ms, avatarOpen }) => (
+const Wheel: React.FC<WheelProps> = ({ rotation, avatarOpen, wheelRef, pointerRef }) => (
   <div className="relative w-[min(17.5rem,38vh)] min-w-44 aspect-square" aria-hidden="true">
+    {/* clipped to the circle: the turning corners of the square picture would make the sheet scroll and shake */}
+    <div className="w-full h-full overflow-hidden rounded-full">
     <svg
+      ref={wheelRef}
       viewBox="0 0 300 300"
-      className="w-full h-full"
-      style={{ transform: `rotate(${rotation}deg)`, transition: `transform ${ms}ms cubic-bezier(0.12, 0.8, 0.2, 1)` }}
+      className="w-full h-full will-change-transform"
+      style={{ transform: `rotate(${rotation}deg)` }}
     >
       <circle cx="150" cy="150" r="149" fill="var(--ui-arcade-g3)" />
       <circle cx="150" cy="150" r="143" fill="var(--ui-arcade-g1)" />
@@ -82,8 +94,9 @@ const Wheel: React.FC<{ rotation: number; ms: number; avatarOpen: boolean }> = (
       <circle cx="150" cy="150" r="24" fill="var(--ui-arcade-g2)" stroke="var(--ui-arcade-g1)" strokeWidth="4" />
       <circle cx="150" cy="150" r="9" fill="var(--ui-arcade-shadow)" />
     </svg>
-    {/* fixed pointer at the top */}
-    <svg viewBox="0 0 30 34" className="absolute left-1/2 -top-2.5 w-7 -translate-x-1/2 drop-shadow-[0_2px_3px_rgba(0,0,0,0.5)]">
+    </div>
+    {/* pointer at the top; each passing slice knocks it aside */}
+    <svg ref={pointerRef} viewBox="0 0 30 34" className="origin-top absolute left-1/2 -top-2.5 w-7 -translate-x-1/2 drop-shadow-[0_2px_3px_rgba(0,0,0,0.5)]">
       <path d="M3 3h24L15 31z" fill="var(--text-light)" stroke="var(--ui-arcade-shadow)" strokeWidth="3" strokeLinejoin="round" />
     </svg>
   </div>
@@ -93,11 +106,12 @@ const Wheel: React.FC<{ rotation: number; ms: number; avatarOpen: boolean }> = (
 export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({ open, onClose, onSpinStart, onSpinEnd }) => {
   const [now, setNow] = useState(() => new Date());
   const [rotation, setRotation] = useState(0);
-  const [turnMs, setTurnMs] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [won, setWon] = useState<string | null>(null);
   const [showChances, setShowChances] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const wheelRef = useRef<SVGSVGElement>(null);
+  const pointerRef = useRef<SVGSVGElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const stopTimers = () => {
@@ -121,7 +135,6 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({ open, onClose, o
       setSpinning(false);
       onSpinEnd();
     }
-    setTurnMs(0);
     setWon(null);
     setSaveFailed(false);
     setShowChances(false);
@@ -145,14 +158,24 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({ open, onClose, o
     }
     const ms = reducedMotion() ? 300 : SPIN_MS;
     setSpinning(true);
-    setTurnMs(ms);
-    setRotation(r => landingRotation(r, result.index));
+    const to = landingRotation(rotation, result.index);
+    setRotation(to); // where the wheel rests; the animation below plays on top of it
+    wheelRef.current?.animate(
+      Array.from({ length: SPIN_FRAMES + 1 }, (_, i) => ({
+        transform: `rotate(${rotation + (to - rotation) * spinProgress(i / SPIN_FRAMES)}deg)`,
+      })),
+      { duration: ms },
+    );
     onSpinStart(result.prize);
     setNow(new Date());
     if (ms === SPIN_MS) {
-      // Ticks start fast and slow down with the wheel
-      for (let i = 1; i <= TICKS; i++) {
-        timers.current.push(setTimeout(() => soundEngine.playWheelTick(), ms * 0.92 * (i / TICKS) ** 2));
+      for (const t of tickTimes(rotation, to)) {
+        timers.current.push(
+          setTimeout(() => {
+            soundEngine.playWheelTick();
+            pointerRef.current?.animate([{ rotate: '0deg' }, { rotate: '-14deg', offset: 0.3 }, { rotate: '0deg' }], { duration: 110 });
+          }, ms * t),
+        );
       }
     }
     timers.current.push(
@@ -181,9 +204,9 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({ open, onClose, o
   return (
     <BottomSheet open={open} onClose={close} title="Daily Spin" subtitle="One free spin every day" className="text-ink">
       <div className="flex flex-col items-center gap-3 pt-2">
-        <Wheel rotation={rotation} ms={turnMs} avatarOpen={avatarOpen} />
+        <Wheel rotation={rotation} avatarOpen={avatarOpen} wheelRef={wheelRef} pointerRef={pointerRef} />
 
-        <p className={`min-h-6 text-center font-black ${won ? 'text-lg text-gold' : 'text-sm text-ink'}`} role="status" aria-live="polite">
+        <p className={`min-h-7 text-center font-black ${won ? 'text-lg text-gold' : 'text-sm text-ink'}`} role="status" aria-live="polite">
           {status}
         </p>
 
